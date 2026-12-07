@@ -8,6 +8,6 @@
   },
   "dependencies": {
     "monaco-editor": "0.52.2",
-    "playwright-core": "1.57.0"
+    "playwright-core": "1.65.2"
   }
 }
