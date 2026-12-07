@@ -1,0 +1,13 @@
+[
+  {"lang":"java","source":"class A { void solve(List<List<Integer>> values, Map<String, Integer> lookup) {\nvalues.ad","label":"add","line":"values.add()","forbidden":["if","while"]},
+  {"lang":"java","source":"class Solution { public int[] twoSum(int[] nums, int target) {\nnums.le","label":"length","line":"nums.length"},
+  {"lang":"csharp","source":"class A { void Solve(List<int> values, Dictionary<string,int>? lookup) {\nlookup.Tr","label":"TryGetValue","line":"lookup.TryGetValue()"},
+  {"lang":"kotlin","source":"fun solve(values: MutableList<Int>, lookup: Map<String, Int>?) {\nvalues.ad","label":"add","line":"values.add()"},
+  {"lang":"swift","source":"func solve(_ values: inout [Int], lookup: [String: Int]?) {\nvalues.ap","label":"append","line":"values.append()"},
+  {"lang":"rust","source":"fn solve(values: &mut Vec<i32>, lookup: &HashMap<String, i32>) {\nvalues.pu","label":"push","line":"values.push()"},
+  {"lang":"dart","source":"void solve(List<int> values, Map<String, int>? lookup) {\nvalues.wh","label":"where","line":"values.where()"},
+  {"lang":"scala","source":"def solve(values: List[Int], lookup: Map[String, Int]) = {\nvalues.fi","label":"filter","line":"values.filter()"},
+  {"lang":"c","source":"void solve(struct TreeNode *root, struct ListNode *head) {\nroot->le","label":"left","line":"root->left"},
+  {"lang":"c","source":"int* twoSum(int* nums, int numsSize, int target, int* returnSize) {\nqsort(nu","label":"nums","line":"qsort(nums"},
+  {"lang":"go","source":"func solve(values []int, lookup map[string]int) {\nlen(va","label":"values","line":"len(values"}
+]

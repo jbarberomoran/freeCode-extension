@@ -1,0 +1,39 @@
+name: Dataset source review
+on:
+  schedule:
+    - cron: '17 8 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Compare upstream data and licenses with reviewed snapshots
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/watch-datasets.py --check
+  build-approved:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read reviewed source metadata
+        id: approved
+        if: hashFiles('datasets/approved.json') != ''
+        run: python3 scripts/build-approved-dataset.py datasets/approved.json --github-output "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.approved.outputs.revision != ''
+        with:
+          repository: ${{ steps.approved.outputs.repository }}
+          ref: ${{ steps.approved.outputs.revision }}
+          path: upstream-data
+          persist-credentials: false
+      - name: Normalize authorized CSV files and validate the index
+        if: steps.approved.outputs.revision != ''
+        run: python3 scripts/build-approved-dataset.py datasets/approved.json --checkout upstream-data --output "$RUNNER_TEMP/company-dataset.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.approved.outputs.revision != ''
+        with:
+          name: company-dataset
+          path: ${{ runner.temp }}/company-dataset.json

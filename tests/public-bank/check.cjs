@@ -1,0 +1,29 @@
+// Public releases must ship the reviewed data. Personal builds may select their own bank.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const root = path.resolve(__dirname, "../..");
+require(path.join(root,"extension/evidence/dataset-format.js"));
+const released=global.FreeCodeDatasetFormat.validate(require(path.join(root,"extension/evidence/company-dataset.json")));
+const reviewed=JSON.parse(fs.readFileSync(path.join(root,"datasets/trueinterview-leetcode-map.json"),"utf8"));
+const notices=path.join(root,"extension/THIRD_PARTY_NOTICES.txt");
+assert.ok(fs.existsSync(notices),"public builds must include THIRD_PARTY_NOTICES.txt");
+assert.match(fs.readFileSync(notices,"utf8"),/TrueInterview/i,"notices must identify the public company-bank source");
+assert.equal(reviewed.mappings.length,214,"the bridge includes every archived canonical title with an exact public algorithm-title match");
+assert.equal(Object.keys(released.problems).length,205);
+assert.equal(Object.values(released.problems).reduce((count,companies)=>count+Object.keys(companies).length,0),534);
+assert.equal(released.source.updated,"2026-12-06");
+assert.equal(released.source.frequencyUnit,"unreported");
+assert.match(released.source.url,/19cdf69e9735a4252fa5df49018762f965c12364$/);
+for (const companies of Object.values(released.problems)) {
+  for (const windows of Object.values(companies)) {
+    assert.equal(windows.all,null,"every source listing remains an unreported all-time match");
+    for (const [window,value] of Object.entries(windows)) {
+      assert.ok(["all","30d","90d","180d","365d","olderThan180d"].includes(window));
+      assert.equal(value,null);
+    }
+  }
+}
+
+const updateBridge=require(path.join(root,"extension/evidence/trueinterview-map.json"));
+assert.deepEqual(updateBridge,Object.fromEntries(reviewed.mappings.map(({title,slug})=>[title.toLowerCase().replace(/[^a-z0-9]/g,""),slug])));

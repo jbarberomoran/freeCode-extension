@@ -1,0 +1,13 @@
+{
+  "name": "freecode-browser-test-tools",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pinned browser-test dependencies for freeCode CI",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "dependencies": {
+    "monaco-editor": "0.52.2",
+    "playwright-core": "1.57.0"
+  }
+}

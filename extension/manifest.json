@@ -1,0 +1,94 @@
+{
+  "manifest_version": 3,
+  "name": "freeCode",
+  "version": "2.0.6",
+  "description": "See sourced interview reports for your current problem and get contextual editor completions.",
+  "icons": {
+    "48": "icons/48.png",
+    "128": "icons/128.png",
+    "256": "icons/256.png",
+    "512": "icons/512.png"
+  },
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://leetcode.com/*",
+    "https://www.leetcode.com/*",
+    "https://api.github.com/*",
+    "https://codeload.github.com/*",
+    "https://api.mwmbl.org/*",
+    "https://api.pullpush.io/*"
+  ],
+  "background": {
+    "scripts": [
+      "evidence/reports.js",
+      "evidence/catalog.js",
+      "evidence/classifier.js",
+      "evidence/web-index.js",
+      "evidence/search.js",
+      "evidence/dataset-format.js",
+      "evidence/dataset-collection.js",
+      "evidence/dataset-store.js",
+      "evidence/bundled-dataset.js",
+      "evidence/upstream-data.js",
+      "evidence/dataset-updater.js",
+      "evidence/background.js",
+      "action.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://leetcode.com/*",
+        "https://www.leetcode.com/*"
+      ],
+      "js": [
+        "cpp-engine.js",
+        "cpp-insert.js",
+        "evidence/parameters.js",
+        "evidence/typed-parameters.js",
+        "evidence/documented-parameters.js",
+        "evidence/language-engine.js",
+        "cpp-native.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://leetcode.com/*",
+        "https://www.leetcode.com/*"
+      ],
+      "js": [
+        "evidence/reports.js",
+        "evidence/catalog.js",
+        "evidence/classifier.js",
+        "evidence/dataset-format.js",
+      "setting-sync.js",
+        "evidence/ui.js",
+        "panel.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "desk.css",
+        "evidence/queue-index.json",
+        "icons/bulb-on.svg",
+        "icons/bulb-off.svg"
+      ],
+      "matches": [
+        "https://leetcode.com/*",
+        "https://www.leetcode.com/*"
+      ]
+    }
+  ],
+  "options_ui": {
+    "page": "evidence/dataset-manager.html",
+    "open_in_tab": true
+  }
+}

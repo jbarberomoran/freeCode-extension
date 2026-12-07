@@ -1,0 +1,136 @@
+{
+  "Flipkart": [
+    {
+      "slug": "lru-cache",
+      "title": "LRU Cache",
+      "level": "High",
+      "sources": [
+        {
+          "title": "Karuna Kumari · Flipkart interview",
+          "url": "https://medium.com/@karunakumari000532/my-flipkart-ui-2-frontend-interview-experience-2025-d6b9b5bc8c62",
+          "match": "Named problem",
+          "author": "Karuna Kumari"
+        },
+        {
+          "title": "Flipkart · SDE I interview",
+          "url": "https://www.geeksforgeeks.org/interview-experiences/flipkart-interview-experience-for-sde-1/",
+          "match": "Named problem",
+          "author": "Shrey108"
+        }
+      ]
+    }
+  ],
+  "Amazon": [
+    {
+      "slug": "lru-cache",
+      "title": "LRU Cache",
+      "level": "High",
+      "sources": [
+        {
+          "title": "Prajun · Amazon interview",
+          "url": "https://medium.com/@prajun_t/my-interview-experience-at-amazon-sde-ii-usa-and-preparation-tips-0e0de7169af2",
+          "match": "Named problem",
+          "author": "Prajun"
+        },
+        {
+          "title": "Akhilsamsunmende · Amazon interview",
+          "url": "https://medium.com/@akhilsamsunmende/my-amazon-sde-1-interview-experience-60c90315862c",
+          "match": "Named problem",
+          "author": "Akhilsamsunmende"
+        },
+        {
+          "title": "Amazon SDE 1 Interview Experience 2026",
+          "url": "https://leetcode.com/discuss/post/7621408/amazon-sde-1-interview-experience-2026-b-6n61/",
+          "match": "Named problem",
+          "date": "2026-03"
+        }
+      ]
+    },
+    {
+      "slug": "number-of-islands",
+      "title": "Number of Islands",
+      "level": "High",
+      "sources": [
+        {
+          "title": "Hariharan C · Amazon coding interview",
+          "url": "https://medium.com/@hari2726h/i-couldnt-fully-solve-either-amazon-interview-i-still-got-the-offer-6f1ae492b451",
+          "match": "Named problem",
+          "author": "Hariharan C"
+        },
+        {
+          "title": "Ojas Mittal · Amazon coding interview",
+          "url": "https://ojasmittal31.medium.com/my-amazon-sde-1-interview-experience-2026-e31e207a3edc",
+          "match": "Named problem",
+          "author": "Ojas Mittal"
+        }
+      ]
+    }
+  ],
+  "Goldman Sachs": [
+    {
+      "slug": "trapping-rain-water",
+      "title": "Trapping Rain Water",
+      "level": "High",
+      "sources": [
+        {
+          "title": "Goldman Sachs · Software engineer interview, 2024",
+          "url": "https://www.geeksforgeeks.org/interview-experiences/goldman-sachs-interview-experience-for-sde-2024/",
+          "match": "Named problem",
+          "author": "Anuradha Sharma"
+        },
+        {
+          "title": "Goldman Sachs · Off-campus analyst interview, 2022",
+          "url": "https://www.geeksforgeeks.org/interview-experiences/goldman-sachs-interview-experience-for-analyst-off-campus-2022/",
+          "match": "Named problem",
+          "author": "Rachit Katiyar"
+        },
+        {
+          "title": "DEV / Debjyoti Ray · Goldman Sachs engineering analyst interview",
+          "url": "https://medium.com/nybles/goldman-sachs-engineering-analyst-interview-experience-on-campus-0319a154193c",
+          "match": "Named problem",
+          "author": "DEV / Debjyoti Ray",
+          "date": "2025-12"
+        },
+        {
+          "title": "Goldman Sachs analyst interview, 1.5 YOE",
+          "url": "https://leetcode.com/discuss/post/6482400/",
+          "match": "Named problem",
+          "date": "2025-03"
+        },
+        {
+          "title": "Goldman Sachs analyst assessment and interview",
+          "url": "https://leetcode.com/discuss/post/8541496/goldman-sachs-oa-interview-experience-by-btmg/",
+          "match": "Named problem",
+          "date": "2026-09"
+        }
+      ]
+    }
+  ],
+  "Bloomberg": [
+    {
+      "slug": "design-underground-system",
+      "title": "Design Underground System",
+      "level": "High",
+      "sources": [
+        {
+          "title": "Bloomberg London internship interview",
+          "url": "https://leetcode.com/discuss/post/2123760/bloomberg-swe-intern-london-jan-2022-reject/",
+          "match": "Named problem",
+          "author": "Javokhirbek"
+        },
+        {
+          "title": "Bloomberg NYC new graduate interview",
+          "url": "https://leetcode.com/discuss/post/720442/bloomberg-software-engineer-new-grad-nyc-june-2020-offer/",
+          "match": "Named problem",
+          "author": "ThreadPool"
+        },
+        {
+          "title": "Bloomberg senior engineer interview, NYC",
+          "url": "https://www.jointaro.com/interviews/companies/bloomberg-lp/experiences/senior-software-engineer-new-york-ny-june-1-2025-no-offer-positive-21c44231/",
+          "match": "Named problem",
+          "date": "2025-06"
+        }
+      ]
+    }
+  ]
+}

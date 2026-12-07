@@ -1,0 +1,68 @@
+name: GitHub developer release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: developer-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-inputs:
+    name: release-inputs
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Verify tag and reviewed public payload
+        run: |
+          version=$(node -p "require('./extension/manifest.json').version")
+          test "$GITHUB_REF_NAME" = "v$version"
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          node tests/public-bank/check.cjs
+          # checkout may replace its local annotated tag with the event's peeled commit.
+          tagged_commit=$(git ls-remote --exit-code origin "refs/tags/$GITHUB_REF_NAME^{}" | cut -f1)
+          test "$tagged_commit" = "$(git rev-parse 'HEAD^{commit}')"
+  developer-release:
+    name: developer-release
+    permissions:
+      contents: write
+    needs: release-inputs
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Build and verify developer artifacts without Apple credentials
+        run: python3 scripts/release.py
+      - name: Verify public bytes and checksums
+        run: |
+          version=$(node -p "require('./extension/manifest.json').version")
+          python3 scripts/verify-public-release.py "dist-dev/$version" --ref "$GITHUB_SHA"
+          cd "dist-dev/$version"
+          shasum -a 256 -c SHA256SUMS
+          test "$(node -p "JSON.parse(require('fs').readFileSync('provenance.json')).distribution")" = developer-unnotarized
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: freeCode-${{ github.ref_name }}-developer-verified
+          path: |
+            dist-dev/*/*.zip
+            dist-dev/*/SHA256SUMS
+            dist-dev/*/provenance.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Stage verified developer release for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./extension/manifest.json').version")
+          gh release create "$GITHUB_REF_NAME" "dist-dev/$version"/*.zip "dist-dev/$version/SHA256SUMS" "dist-dev/$version/provenance.json" --draft --verify-tag --title "freeCode $GITHUB_REF_NAME (developer)" --notes "Developer artifacts: signed ad hoc only; not Developer ID signed, notarized, or Gatekeeper-distributable. Verify SHA256SUMS before use."

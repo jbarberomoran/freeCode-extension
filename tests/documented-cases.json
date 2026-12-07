@@ -1,0 +1,11 @@
+[
+  {"lang":"python3","source":"class Solution:\n    def solve(self, nums: List[int], target: int):\n        nums.ap","label":"append","line":"        nums.append()","forbidden":["filter","keys"]},
+  {"lang":"python","source":"class Solution:\n    def solve(self, words, target):\n        \"\"\"\n        :type words: List[str]\n        :type target: int\n        \"\"\"\n        words.re","label":"reverse","line":"        words.reverse()","forbidden":["get","lower"]},
+  {"lang":"javascript","source":"/** @param {number[]} scores @param {number} target */\nfunction solve(scores, target) {\n  scores.fi","label":"filter","line":"  scores.filter()","forbidden":["keys","toLowerCase"]},
+  {"lang":"typescript","source":"function solve(names: string[], target: number) {\n  names.ma","label":"map","line":"  names.map()","forbidden":["set","keys"]},
+  {"lang":"ruby","source":"# @param {Integer[]} nums\n# @param {Integer} target\ndef solve(nums, target)\n  nums.se","label":"select","line":"  nums.select()","forbidden":["fetch","downcase"]},
+  {"lang":"php","source":"/** @param Integer[] $nums @param Integer $target */\nfunction solve($nums, $target) {\n  count($nu","label":"$nums","line":"  count($nums","forbidden":["$target","count","array_push"]},
+  {"lang":"erlang","source":"-spec solve([integer()], integer()) -> integer().\nsolve(Nums, Target) ->\n    lists:reverse(N","label":"Nums","line":"    lists:reverse(Nums","forbidden":["Target","map","filter"]},
+  {"lang":"elixir","source":"@spec solve(nums :: [integer], target :: integer) :: [integer]\ndef solve(nums, target) do\n  Enum.map(n","label":"nums","line":"  Enum.map(nums","forbidden":["target","map","filter"]},
+  {"lang":"racket","source":"(define/contract (solve nums target)\n  (-> (listof exact-integer?) exact-integer? exact-integer?)\n  (reverse nu","label":"nums","line":"  (reverse nums","forbidden":["target","map","filter"]}
+]

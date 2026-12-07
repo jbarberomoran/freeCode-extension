@@ -1,0 +1,23 @@
+const assert=require("node:assert/strict");
+require("../extension/evidence/dataset-format.js");
+require("../extension/evidence/dataset-collection.js");
+const bank=(name,updated,problems)=>({schemaVersion:1,source:{name,updated,
+  url:"https://example.org/"+name,origin:"Test reports",license:"Test fixture",frequencyUnit:"unreported"},problems});
+const older=bank("older","2025-01-31",{example:{"ACME Labs":{"30d":null},Other:{all:null},Tie:{all:null}}});
+const newer=bank("newer","2026-06-01",{example:{"acme-labs":{"90d":null},Bravo:{"30d":null},tie:{all:null}},another:{Bravo:{all:null}}});
+const {rows,metadata}=FreeCodeDatasetCollection.index({schemaVersion:2,snapshots:[older,newer]});
+const row=rows.get("example");
+assert.equal(metadata.associations,5);
+assert.deepEqual(row.sources,[older.source,newer.source]);
+assert.deepEqual(rows.get("another").sources,[newer.source]);
+assert.equal(row.recency["ACME Labs"],FreeCodeDatasetFormat.recency({"90d":null},newer.source.updated));
+assert.deepEqual(row.recencyInfo["ACME Labs"],{window:"90d",label:"Last 3 months",updated:"2026-06-01"});
+assert.deepEqual(row.recencyInfo.Tie,{window:"all",label:"All time",updated:"2026-06-01"},"equal all-time scores keep the newer snapshot");
+assert.deepEqual(FreeCodeDatasetFormat.rankCompanies(row.companies,older.source.updated,row.recency),["Bravo","ACME Labs","Other","Tie"]);
+const groups=FreeCodeDatasetFormat.groupCompanies(row);
+assert.deepEqual(groups.map(group=>group.label),["Last 30 days","Last 3 months","All time"]);
+assert.deepEqual(groups[2].companies,[
+  {name:"Tie",updated:"2026-06-01"},{name:"Other",updated:"2025-01-31"}
+],"Two snapshot months share one interval, with the latest source first");
+assert.throws(()=>FreeCodeDatasetCollection.index({schemaVersion:2,snapshots:[older,older]}),/same source/);
+console.log("Multi-source matches retain contributing sources and rank across dated snapshots.");

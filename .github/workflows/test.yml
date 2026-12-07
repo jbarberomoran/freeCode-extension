@@ -1,0 +1,85 @@
+name: Extension tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ci/browser-tests/package-lock.json
+      - name: Install locked browser-test tools
+        run: npm ci --prefix ci/browser-tests
+      - name: Check extension scripts
+        run: find extension -name '*.js' -print0 | xargs -0 -n 1 node --check
+      - name: Run regression tests
+        run: node scripts/test.cjs
+      - name: Verify the public company bank
+        run: node tests/public-bank/check.cjs
+      - name: Build Chrome and exercise its service worker
+        run: |
+          version=$(node -p "require('./extension/manifest.json').version")
+          python3 scripts/chrome.py "$version"
+          node tests/chrome-worker.cjs ".build/chrome/freeCode-Chrome-$version"
+      - name: Exercise the packaged extension in headless Chrome
+        run: |
+          qa="ci/browser-tests"
+          "$qa/node_modules/.bin/playwright-core" install chromium
+          version=$(node -p "require('./extension/manifest.json').version")
+          node scripts/test-chrome.cjs ".build/chrome/freeCode-Chrome-$version" "$qa/node_modules/playwright-core" "$qa/node_modules/monaco-editor/min/vs"
+      - name: Verify pinned and unpinned toolbar upgrade paths
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./extension/manifest.json').version")
+          gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName > "$RUNNER_TEMP/release-tags.json"
+          previous=$(python3 - "$version" "$RUNNER_TEMP/release-tags.json" <<'PYTHON'
+          import json, re, sys
+          from pathlib import Path
+          current = tuple(map(int, sys.argv[1].split(".")))
+          versions = [item["tagName"][1:] for item in json.loads(Path(sys.argv[2]).read_text())
+                      if re.fullmatch(r"v[0-9]+(?:\.[0-9]+){2}", item["tagName"])]
+          key = lambda value: tuple(map(int, value.split(".")))
+          print(max((value for value in versions if key(value) < current), key=key, default=""))
+          PYTHON
+          )
+          if [ -z "$previous" ]; then
+            echo "No earlier published release is available for the Chrome upgrade test."
+            exit 0
+          fi
+          archive="freeCode-Chrome-$previous.zip"
+          gh release download "v$previous" --repo "$GITHUB_REPOSITORY" --pattern "$archive" --dir "$RUNNER_TEMP"
+          python3 -m zipfile -e "$RUNNER_TEMP/$archive" "$RUNNER_TEMP/freecode-previous"
+          node scripts/test-chrome-upgrade.cjs "$RUNNER_TEMP/freecode-previous" ".build/chrome/freeCode-Chrome-$version" "ci/browser-tests/node_modules/playwright-core"
+  macos-development-build:
+    name: macos-development-build
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Build universal sandboxed development app without signing credentials
+        run: python3 scripts/release.py
+      - name: Verify universal architectures, sandbox and embedded extension
+        run: |
+          version=$(node -p "require('./extension/manifest.json').version")
+          app="dist-dev/$version/freeCode.app"
+          for target in "$app" "$app/Contents/PlugIns/freeCode Extension.appex"; do
+            codesign --verify --strict --deep "$target"
+            codesign -d --entitlements :- "$target" > "$RUNNER_TEMP/entitlements.plist" 2>/dev/null
+            python3 -c 'import plistlib, sys; d = plistlib.load(open(sys.argv[1],"rb")); assert d.get("com.apple.security.app-sandbox") is True and not d.get("com.apple.security.get-task-allow")' "$RUNNER_TEMP/entitlements.plist"
+          done
+          lipo -archs "$app/Contents/MacOS/freeCode" | grep -qw arm64
+          lipo -archs "$app/Contents/MacOS/freeCode" | grep -qw x86_64
+          python3 scripts/verify-public-release.py "dist-dev/$version" --ref HEAD

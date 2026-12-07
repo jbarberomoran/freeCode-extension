@@ -1,0 +1,3 @@
+[
+  {"lang":"cpp","source":"void explore(const std::vector<int>& nums, TreeNode* root) {\n  root->left->ri","label":"right","line":"  root->left->right","forbidden":["next","push_back"]}
+]

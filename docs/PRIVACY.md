@@ -1,0 +1,23 @@
+# Privacy
+
+Autocomplete and Internal matches use local data. Company-bank updates and web searches have separate settings.
+
+## What leaves the browser
+
+By default, freeCode checks its company-data sources on GitHub daily. In the extension options, choose **Weekly** or **Off** to change that schedule. Update requests identify source repositories, revisions and data files. GitHub can see the device’s IP address and request time. These checks require no account, editor content or current problem title. Changed data is validated and stored locally. A failed update leaves the previous bank available.
+
+Choose **Search web matches** to search for the current problem once. Enabling **Auto web search** allows freeCode to start a search when you visit a problem. Switching it off stops future automatic searches. A provider may already have received a request before you turn the setting off.
+
+The extension sends problem-specific search terms derived from the visible title or URL slug to GitHub Issues (api.github.com), the Mwmbl web index (api.mwmbl.org) and the PullPush Reddit archive (api.pullpush.io). Each service can see the search terms, your IP address and the time. Its own policies govern its logs. Requests omit credentials and referrers. Opening a source link visits its publisher. freeCode has no analytics endpoint or account system.
+
+## What stays on your device
+
+The autocomplete engine reads your editor content, current language and parameter types in the LeetCode page to generate suggestions. freeCode does not send editor text, submissions, test cases or LeetCode credentials to a search provider. LeetCode independently runs its editor and handles Run and Submit.
+
+The extension uses browser-local storage for settings, high-confidence discoveries and a dataset change marker. Downloaded company data and optional manual imports are kept in extension-origin IndexedDB. Only the current problem’s records are used for the panel. Selecting Internal matches displays those names inside the LeetCode page. Its scripts can interact with the panel and read displayed information. The in-page panel is not a confidentiality boundary. Closing the panel or switching tabs removes those names from view. Consider this before displaying confidential company associations.
+
+Use the extension options to remove an imported bank and return to the latest automatically updated data, or the bundled data if no update has been stored. A clean uninstall clears the extension’s local settings under normal browser operation. Copies of an imported JSON file that you saved yourself remain on disk.
+
+## Permissions and questions
+
+The manifest requests local storage, scheduled alarms, access to the LeetCode page, and host access for GitHub dataset downloads and the three search services. The consent setting controls whether automatic requests run even when browser access has already been granted. Safari may separately ask you to allow access to a website. [Report a privacy or security concern privately](https://github.com/jbarberomoran/freeCode-extension/security/advisories/new)
