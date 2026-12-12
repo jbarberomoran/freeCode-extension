@@ -47,17 +47,29 @@ def _safe_app_zip(app, destination):
             raise ValueError("Invalid macOS app archive")
 
 def _write_integrity_files(folder, version, distribution):
-    assets = sorted(path for path in folder.iterdir() if path.is_file() and path.name not in {"SHA256SUMS", "provenance.json"})
-    (folder / "SHA256SUMS").write_text("".join(f"{_sha256(asset)}  {asset.name}\n" for asset in assets), encoding="utf-8")
+    assets = [
+        {"name": path.name, "sha256": _sha256(path)}
+        for path in sorted(folder.iterdir())
+        if path.is_file() and path.name not in {"SHA256SUMS", "provenance.json"}
+    ]
+    checksums = "".join(f"{item['sha256']}  {item['name']}\n" for item in assets)
+    (folder / "SHA256SUMS").write_text(checksums, encoding="utf-8")
     try:
         commit = subprocess.check_output(["git", "-C", ROOT, "rev-parse", "HEAD"], text=True).strip()
     except subprocess.CalledProcessError:
         commit = os.environ.get("GITHUB_SHA", "unknown")
-    (folder / "provenance.json").write_text(json.dumps({"schema": 1, "product": "freeCode", "toolchain": {
-        "xcode": subprocess.check_output(["xcodebuild", "-version"], text=True).strip(),
-        "node": subprocess.check_output(["node", "--version"], text=True).strip(),
-        "python": platform.python_version(), "macOS": platform.mac_ver()[0],
-    }, "version": version, "distribution": distribution, "notarized": distribution == "production-notarized", "sourceCommit": commit, "createdAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat(), "assets": [{"name": asset.name, "sha256": _sha256(asset)} for asset in assets]}, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    provenance = {
+        "schema": 1, "product": "freeCode", "version": version,
+        "distribution": distribution, "notarized": distribution == "production-notarized",
+        "sourceCommit": commit, "createdAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+        "toolchain": {
+            "xcode": subprocess.check_output(["xcodebuild", "-version"], text=True).strip(),
+            "node": subprocess.check_output(["node", "--version"], text=True).strip(),
+            "python": platform.python_version(), "macOS": platform.mac_ver()[0],
+        },
+        "assets": assets,
+    }
+    (folder / "provenance.json").write_text(json.dumps(provenance, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 def archive(zip_path, app_path, destination, chrome_zip=None, *, extension=ROOT / "extension", distribution="developer-unnotarized"):
     with ZipFile(zip_path) as release:
