@@ -29,4 +29,17 @@ assert.deepEqual(FreeCodeDatasetCollection.index({schemaVersion:2,snapshots:[old
   FreeCodeDatasetCollection.index(older),"A single source reads identically in both input formats");
 for(const snapshots of [[],Array(9).fill(older),null])
   assert.throws(()=>FreeCodeDatasetCollection.index({schemaVersion:2,snapshots}),/between one and eight/);
+const library=(repository,revision)=>({...older,source:{...older.source,name:repository,
+  url:"https://github.com/"+repository+"/tree/"+revision}});
+const base=library("Test/Live","a".repeat(40));
+const stale=library("Test/Live","b".repeat(40));
+const first=library("Test/Local","c".repeat(40)),second=library("Test/Local","d".repeat(40));
+const {additional,asDocument}=FreeCodeDatasetCollection;
+assert.deepEqual(additional([asDocument([older,first,stale])],[base]),asDocument([older,first]),
+  "A legacy personal pack cannot freeze the built-in source");
+assert.deepEqual(additional([older,newer],[base]),asDocument([older,newer]));
+assert.throws(()=>additional([first,second],[base]),/same source/);
+assert.throws(()=>additional([base],[base]),/already included/);
+assert.throws(()=>additional([{schemaVersion:2,snapshots:null}],[base]),/between one and eight/);
+assert.throws(()=>additional([asDocument(Array(9).fill(first))],[base]),/between one and eight/);
 console.log("Multi-source matches retain contributing sources and rank across dated snapshots.");

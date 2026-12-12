@@ -5,6 +5,27 @@
   // The validated index only needs normalized sources and problem rows.
   const snapshotsOf=document=>document?.schemaVersion===2 ? document.snapshots : [document];
   const asDocument=snapshots=>snapshots.length===1 ? snapshots[0] : {schemaVersion:2,snapshots};
+  function checkedInputs(inputs) {
+    if (!Array.isArray(inputs) || inputs.length<1 || inputs.length>8)
+      throw new Error("Select between one and eight company datasets.");
+    return inputs;
+  }
+  function additional(files,bundled) {
+    // Older four-source exports also contain TrueInterview. Keep the browser's
+    // updatable copy even when the export references a different revision.
+    const identity=snapshot=>{
+      const url=snapshot?.source?.url;
+      if(typeof url!=="string")throw new Error("Missing dataset source URL.");
+      const repo=url.match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/tree\/[a-f0-9]{40}$/i);
+      return repo ? repo[1].toLowerCase() : url;
+    };
+    const installed=new Set(bundled.map(identity));
+    const inputs=checkedInputs(files.flatMap(file=>checkedInputs(snapshotsOf(file))));
+    const extras=inputs.filter(item=>!installed.has(identity(item)));
+    if(!extras.length)throw new Error("These sources are already included.");
+    if(new Set(extras.map(identity)).size!==extras.length)throw new Error("The same source was selected twice.");
+    return asDocument(extras);
+  }
   function newRow() {
     return {companies:Object.create(null),recency:Object.create(null),recencyInfo:Object.create(null),sources:[],names:new Map()};
   }
@@ -42,8 +63,7 @@
     return row;
   }
   function index(document) {
-    const inputs=snapshotsOf(document);
-    if (!Array.isArray(inputs) || inputs.length<1 || inputs.length>8) throw new Error("Select between one and eight company datasets.");
+    const inputs=checkedInputs(snapshotsOf(document));
     const snapshots=inputs.map(input=>globalThis.FreeCodeDatasetFormat.validate(input));
     const sources=snapshots.map(snapshot=>snapshot.source);
     if (new Set(sources.map(source=>source.url)).size!==sources.length) throw new Error("The same source was selected twice.");
@@ -65,5 +85,5 @@
     if(combined) metadata.sources=sources;
     return {rows,metadata};
   }
-  globalThis.FreeCodeDatasetCollection={index,snapshotsOf,asDocument,alongside};
+  globalThis.FreeCodeDatasetCollection={index,snapshotsOf,asDocument,alongside,additional};
 })();

@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const file=document.getElementById("file"), remove=document.getElementById("remove");
+  const file=document.getElementById("file"), libraries=document.getElementById("libraries"), remove=document.getElementById("remove");
   const status=document.getElementById("status"), current=document.getElementById("current");
   const api=globalThis.browser || globalThis.chrome;
   const frequency=document.getElementById("update-frequency");
@@ -50,7 +50,8 @@
   };
   loadSettings();
   function show(metadata) {
-    current.textContent=metadata ? (metadata.sources || [metadata.source]).map(source=>source.name+" · "+source.updated).join(", ")+" · "+
+    const mode=metadata?.supplemental ? "Alongside built-in data" : "Imported data only";
+    current.textContent=metadata ? mode+" · "+(metadata.sources || [metadata.source]).map(source=>source.name+" · "+source.updated).join(", ")+" · "+
       metadata.problems.toLocaleString()+" problems · "+metadata.companies.toLocaleString()+" companies" : "No imported dataset.";
     const attribution=document.getElementById("attribution");
     attribution.replaceChildren();
@@ -65,22 +66,26 @@
     remove.parentElement.hidden=!metadata;
   }
   async function change(task,success) {
-    file.disabled=remove.disabled=true;
+    file.disabled=libraries.disabled=remove.disabled=true;
     status.textContent="";
     try {show(await task());status.textContent=success;}
     catch(error){status.textContent=error.message || "Could not update the local dataset.";}
-    finally {file.value="";file.disabled=remove.disabled=false;}
+    finally {file.value=libraries.value="";file.disabled=libraries.disabled=remove.disabled=false;}
   }
-  file.addEventListener("change",()=>{
-    const selected=Array.from(file.files);
+  function importFiles(input) {
+    const selected=Array.from(input.files);
     if (!selected.length) return;
+    const supplemental=input===libraries;
     change(async()=>{
       if (selected.length>8 || selected.reduce((size,item)=>size+item.size,0)>20*1024*1024) throw new Error("Select up to eight datasets totaling at most 20 MiB.");
       const snapshots=await Promise.all(selected.map(async item=>JSON.parse(await item.text())));
-      return globalThis.FreeCodeDatasetStore.replace(globalThis.FreeCodeDatasetCollection.asDocument(snapshots));
-    },"Dataset imported.");
-  });
+      const collection=globalThis.FreeCodeDatasetCollection;
+      const data=supplemental ? collection.additional(snapshots,await globalThis.FreeCodeBundledDataset.snapshots()) : collection.asDocument(snapshots);
+      return globalThis.FreeCodeDatasetStore.replace(data,{supplemental});
+    },supplemental ? "Local sources added." : "Dataset imported.");
+  }
+  for(const input of [file,libraries])input.addEventListener("change",()=>importFiles(input));
   remove.onclick=()=>change(()=>globalThis.FreeCodeDatasetStore.clear(),"Dataset removed.");
   globalThis.FreeCodeDatasetStore.read().then(({metadata})=>show(metadata))
-    .catch(()=>{current.textContent="Could not read local storage.";}).finally(()=>{file.disabled=false;});
+    .catch(()=>{current.textContent="Could not read local storage.";}).finally(()=>{file.disabled=libraries.disabled=false;});
 })();

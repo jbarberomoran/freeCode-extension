@@ -67,7 +67,9 @@
       tx.onabort=()=>reject(tx.error || new Error("Automatic dataset source read failed"));
     });
   }
-  const replace=document=>saveTo("index",globalThis.FreeCodeDatasetCollection.index(document));
+  // The mode comes from the options page, never from a field in an imported file.
+  const replace=(document,{supplemental=false}={})=>
+    saveTo("index",globalThis.FreeCodeDatasetCollection.index(document),{supplemental});
   const replaceAutomatic=(document,metadata={})=>{
     const snapshots=globalThis.FreeCodeDatasetCollection.snapshotsOf(document);
     return saveTo("automatic",globalThis.FreeCodeDatasetCollection.index(document),{...metadata,automatic:true},snapshots);

@@ -285,6 +285,13 @@ async function runProbe(page, script, {ready="nativeInserted", timeout=20_000, i
       await checkPreferences(false,true);
       await require("../tests/chrome/navigation.cjs")(browser,tab,providerResponses);
       await require("../tests/chrome/hidden-navigation.cjs")(tab);
+      const libraries=fs.readFileSync(path.join(__dirname,"../tests/webkit/libraries.js"),"utf8");
+      const setup=await runProbe(manager,libraries,{ready:"nextProblem"});
+      assert(setup.nextProblem);
+      await tab.goto("https://leetcode.com/problems/"+setup.slug+"/description/",{waitUntil:"domcontentloaded"});
+      const combined=await runProbe(tab,libraries);
+      assert(combined.nativeInserted,"Additional sources failed: "+JSON.stringify(combined));
+      console.log("Additional local sources with an automatic bank",combined);
     }
   } finally {
     await browser.close();

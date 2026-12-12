@@ -35,10 +35,10 @@ with tempfile.TemporaryDirectory() as tmp:
     bank_slug="two-sum" if "two-sum" in slugs else min(slugs)
     tests=[("panel.js", "daily-temperatures"), ("toggles.js", "daily-temperatures"),
            ("editor.js", "daily-temperatures"),
-           ("catalog-match.js", "lru-cache"), ("dataset.js", None), ("bank.js",bank_slug)]
+           ("catalog-match.js", "lru-cache"), ("dataset.js", None), ("libraries.js",None), ("bank.js",bank_slug)]
     if args.toggles_only: tests=[("toggles.js","daily-temperatures")]
     for test, slug in tests:
-        if (args.editor_only and test != "editor.js") or (args.dataset_only and test!="dataset.js"):
+        if (args.editor_only and test != "editor.js") or (args.dataset_only and test not in ("dataset.js","libraries.js")):
             continue
         probe = root / "tests/webkit" / test
         script = probe.read_text()
