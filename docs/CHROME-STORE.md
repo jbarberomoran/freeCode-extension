@@ -8,6 +8,7 @@
 - A personal build, local company export or Safari archive is unsuitable for the Store. Keep those artifacts separate.
 - Use a disposable profile to test an upgrade with a local override and both toolbar states. Check both tabs, the source links, consent switches, editor completions, page navigation and recovery after failed searches.
 - Confirm that the public [privacy policy](https://github.com/jbarberomoran/freeCode-extension/blob/main/docs/PRIVACY.md), [import guide](https://github.com/jbarberomoran/freeCode-extension/blob/main/docs/DATASET-IMPORT.md), listing, screenshots and dashboard disclosures describe the candidate before submitting. Keep the current listing unchanged during local review.
+- Check the [Privacy practices tab](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) against the manifest and the policy. Include the optional transmission of the current problem title or slug, the IP address visible to each provider and the browser-local handling of editor content and imports. Keep the Limited Use disclosure accessible from the project homepage.
 
 ## Suggested listing text
 

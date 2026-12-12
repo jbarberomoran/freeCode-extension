@@ -18,6 +18,10 @@ The extension uses browser-local storage for settings, high-confidence discoveri
 
 Use the extension options to remove an imported bank and return to the latest automatically updated data, or the bundled data if no update has been stored. A clean uninstall clears the extension’s local settings under normal browser operation. Your original files stay on disk.
 
+## Limited Use
+
+freeCode follows the [Chrome Web Store Limited Use requirements](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq#limited-uses-of-user-data). It uses information from the current problem only to provide interview practice features. The extension contacts the services described above for company data updates and for searches you request or enable. It does not sell user data, share it for advertising, build advertising profiles or send your activity to the developers for human review.
+
 ## Permissions and questions
 
 The manifest requests local storage, scheduled alarms, access to the LeetCode page, and host access for GitHub dataset downloads and the three search services. The consent setting controls whether automatic requests run even when browser access has already been granted. Safari may separately ask you to allow access to a website. [Report a privacy or security concern privately](https://github.com/jbarberomoran/freeCode-extension/security/advisories/new)
