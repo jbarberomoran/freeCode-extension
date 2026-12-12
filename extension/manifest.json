@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "freeCode",
-  "version": "2.0.6",
+  "version": "2.1.0",
   "description": "See sourced interview reports for your current problem and get contextual editor completions.",
   "icons": {
     "48": "icons/48.png",
@@ -17,7 +17,6 @@
     "https://leetcode.com/*",
     "https://www.leetcode.com/*",
     "https://api.github.com/*",
-    "https://codeload.github.com/*",
     "https://api.mwmbl.org/*",
     "https://api.pullpush.io/*"
   ],

@@ -14,6 +14,14 @@ assert.equal(Object.keys(released.problems).length,205);
 assert.equal(Object.values(released.problems).reduce((count,companies)=>count+Object.keys(companies).length,0),534);
 assert.equal(released.source.updated,"2026-12-06");
 assert.equal(released.source.frequencyUnit,"unreported");
+const registry=require(path.join(root,"extension/evidence/upstreams.json"));
+assert.deepEqual(registry.map(item=>item.repository.split("/")[0]),["liquidslr","snehasishroy","Kdmeenaa"]);
+for(const item of registry) {
+  assert.deepEqual(Object.keys(item).sort(),["date","origin","repository","reviewed","tarSha256","unit"],
+    "The optional source registry contains metadata only");
+  assert.match(item.tarSha256,/^[0-9a-f]{64}$/);
+  assert.match(item.reviewed,/^[0-9a-f]{40}$/);
+}
 assert.match(released.source.url,/19cdf69e9735a4252fa5df49018762f965c12364$/);
 for (const companies of Object.values(released.problems)) {
   for (const windows of Object.values(companies)) {
