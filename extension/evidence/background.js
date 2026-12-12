@@ -26,10 +26,10 @@
   }
   async function companyDataset(slug) {
     const imported=await globalThis.FreeCodeDatasetStore.read(slug);
-    if (imported.metadata) return imported;
+    if (imported.metadata && !imported.metadata.supplemental) return imported;
     const automatic=await globalThis.FreeCodeDatasetStore.readAutomatic(slug);
-    if (automatic.metadata) return automatic;
-    return globalThis.FreeCodeBundledDataset.read(slug);
+    const base=automatic.metadata ? automatic : await globalThis.FreeCodeBundledDataset.read(slug);
+    return imported.metadata ? globalThis.FreeCodeDatasetCollection.alongside(imported,base) : base;
   }
   async function lookup(input, {force = false} = {}) {
     const problem = safeProblem(input);

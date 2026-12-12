@@ -50,6 +50,36 @@ const message=(value,sender=leetCodeSender)=>handler(value,sender);
   assert.deepEqual((await message({type:"freecode:dataset",slug:"two-sum"})).companies,{},
     "An active automatic bank also replaces the entire bundled bank");
   automatic=null;
+  // Additional libraries are explicit. A normal import still overrides every slug above.
+  const library=(name,updated,companies)=>({schemaVersion:1,
+    source:{...bundled.source,name,url:"https://example.test/"+name,updated},
+    problems:{"two-sum":companies}});
+  const index=FreeCodeDatasetCollection.index({schemaVersion:2,snapshots:[
+    library("one","2026-07-12",{Example:{"90d":3},"Acme Inc":{all:null}}),
+    library("two","2026-08-27",{"acme-inc":{"30d":1}}),
+    library("three","2026-10-20",{Other:{"180d":0}})
+  ]});
+  const localRow={metadata:{...index.metadata,supplemental:true},...index.rows.get("two-sum")};
+  const copy=structuredClone(localRow);
+  const read=slug=>message({type:"freecode:dataset",slug});
+  imported=localRow;
+  const joint=await read("two-sum");
+  assert.deepEqual(Object.keys(joint.companies).sort(),["Acme Inc","Example","Other"]);
+  assert.equal(joint.recencyInfo.Example.updated,"2026-12-06","Newer built-in reporting wins");
+  assert.equal(joint.recencyInfo["Acme Inc"].updated,"2026-08-27");
+  assert.equal(joint.companies.Other["180d"],0);
+  assert.deepEqual(joint.sources.map(item=>item.name),["one","two","three",bundled.source.name]);
+  automatic={metadata:{source:bundled.source},companies:{Recent:{all:null}}};
+  const updated=await read("two-sum");
+  assert.deepEqual(Object.keys(updated.companies).sort(),["Acme Inc","Example","Other","Recent"]);
+  assert.equal(updated.recencyInfo.Example.updated,"2026-07-12","Refreshing the base drops stale rows");
+  assert.deepEqual(structuredClone(localRow),copy,"Combining a slug does not mutate stored rows");
+  imported={metadata:localRow.metadata,companies:{}};
+  assert.deepEqual((await read("two-sum")).companies,automatic.companies,"Missing extras preserve the current base");
+  automatic={metadata:{source:bundled.source},companies:{},sources:[]};
+  imported=localRow;
+  assert.deepEqual((await read("two-sum")).sources,localRow.sources,"Only contributing sources appear");
+  imported=automatic=null;
   const known = await global.FreeCodeEvidenceBackground.lookup({slug:"two-sum",title:"Two Sum"},{force:true});
   assert(known.groups.some(group => group.company === "Amazon"));
   assert.equal(known.groups.find(group => group.company === "Amazon").level, "Moderate", "two sources without independent named authors do not claim High confidence");
