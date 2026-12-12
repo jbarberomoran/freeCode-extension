@@ -23,11 +23,9 @@ ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_COLUMNS = {
     "slug", "title", "format", "companies", "reported", "report_count", "url"
 }
-SOURCE_REPOSITORY = "kevin-2023-code/Tech-Interview-Questions"
-SOURCE_REVISION = "19cdf69e9735a4252fa5df49018762f965c12364"
-SOURCE_DATE = "2026-12-06"
-SOURCE_URL = f"https://github.com/{SOURCE_REPOSITORY}/tree/{SOURCE_REVISION}"
-CSV_SHA256 = "85aa9c07105630590ab4300a30bd101510b5ff6ff02598df5adf3169f87bbcf0"
+SOURCE = json.loads((ROOT / "datasets/trueinterview-source.json").read_text(encoding="utf-8"))
+SOURCE_DATE = date.fromisoformat(SOURCE["updated"])
+SOURCE_URL = f"https://github.com/{SOURCE['repository']}/tree/{SOURCE['revision']}"
 CANONICAL_PREFIX = "https://leetcode.com/problems/"
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
@@ -88,7 +86,7 @@ def reported_window(value: str) -> str | None:
                     else date.fromisoformat(value + "-01"))
     except ValueError:
         fail("CSV has an invalid reported date")
-    age = (date.fromisoformat(SOURCE_DATE) - reported).days
+    age = (SOURCE_DATE - reported).days
     if age < 0:
         return None
     for days, window in ((30, "30d"), (90, "90d"), (180, "180d"), (365, "365d")):
@@ -135,8 +133,8 @@ def snapshot(problems: dict[str, dict[str, dict[str, None]]]) -> dict:
             "name": "TrueInterview public interview index",
             "url": SOURCE_URL,
             "origin": "Title-based company listings from the TrueInterview public index, matched to reviewed canonical LeetCode titles and slugs.",
-            "updated": SOURCE_DATE,
-            "license": "CC BY 4.0, TrueInterview attribution required",
+            "updated": SOURCE_DATE.isoformat(),
+            "license": SOURCE["contentLicense"] + ", TrueInterview attribution required",
             "frequencyUnit": "unreported",
         },
         "problems": problems,
@@ -156,7 +154,7 @@ def write_json(document: dict, output: Path) -> None:
         raise
 
 
-def build(csv_path: Path, mapping_path: Path, expected_sha256: str = CSV_SHA256) -> dict:
+def build(csv_path: Path, mapping_path: Path, expected_sha256: str = SOURCE["csvSha256"]) -> dict:
     if not re.fullmatch(r"[a-f0-9]{64}", expected_sha256):
         fail("expected CSV SHA-256 must be 64 lowercase hexadecimal characters")
     if sha256(csv_path) != expected_sha256:
