@@ -3,7 +3,21 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const {setTimeout:delay} = require("node:timers/promises");
 const {chromium} = require(process.argv[3] ? path.resolve(process.argv[3]) : "playwright-core");
+
+// The shared WebKit probes advance one step per evaluation. The options page
+// returns nextProblem while the overall dataset check is still pending.
+async function runProbe(page, script, {ready="nativeInserted", timeout=20_000, interval=150}={}) {
+  const deadline=Date.now()+timeout;
+  for (;;) {
+    const result=await page.evaluate(script);
+    assert.equal(result.error,undefined);
+    if (result[ready] || !result.pending || Date.now()>=deadline) return result;
+    await delay(interval);
+  }
+}
+
 (async () => {
   const directory = path.resolve(process.argv[2]);
   const manifest = JSON.parse(fs.readFileSync(path.join(directory,"manifest.json")));
@@ -49,12 +63,7 @@ const {chromium} = require(process.argv[3] ? path.resolve(process.argv[3]) : "pl
     for (const name of ["panel","editor"]) {
       const script=fs.readFileSync(path.join(__dirname,"../tests/webkit",name+".js"),"utf8")
         .replace("FREECODE_BROWSER_CASES", () => JSON.stringify(cases));
-      let result={pending:true};
-      const deadline=Date.now()+120_000;
-      while(result.pending && Date.now()<deadline){
-        result=await tab.evaluate(script);
-        if(result.pending)await new Promise(resolve=>setTimeout(resolve,400));
-      }
+      const result=await runProbe(tab,script,{timeout:120_000,interval:400});
       console.log(JSON.stringify(result));
       assert(result.nativeInserted,name+" checks failed");
       if (name === "panel") {
@@ -103,17 +112,13 @@ const {chromium} = require(process.argv[3] ? path.resolve(process.argv[3]) : "pl
     );
     const webSearchToggle=tab.getByRole("switch",{name:"Auto web search",exact:true});
     const manualWebSearch=tab.getByRole("button",{name:"Search web matches",exact:true});
-    const waitForChecked=async value=>{
-      const deadline=Date.now()+10_000;
-      while(await webSearchToggle.getAttribute("aria-checked")!==value && Date.now()<deadline)
-        await new Promise(resolve=>setTimeout(resolve,50));
-      assert.equal(await webSearchToggle.getAttribute("aria-checked"),value);
+    const waitForChecked=async (control,value,timeout=10_000)=>{
+      const expected=String(value);
+      await control.and(tab.locator('[aria-checked="'+expected+'"]')).waitFor({timeout});
+      assert.equal(await control.getAttribute("aria-checked"),expected);
     };
     const waitForManualSearch=async ()=>{
-      await manualWebSearch.waitFor();
-      const deadline=Date.now()+10_000;
-      while(await manualWebSearch.isDisabled() && Date.now()<deadline)
-        await new Promise(resolve=>setTimeout(resolve,50));
+      await manualWebSearch.and(tab.locator(":enabled")).waitFor({timeout:10_000});
       assert.equal(await manualWebSearch.isDisabled(),false,"Manual web search settles before it can be retried");
     };
     await webSearchToggle.waitFor();
@@ -122,10 +127,7 @@ const {chromium} = require(process.argv[3] ? path.resolve(process.argv[3]) : "pl
     const settingsWorker=browser.serviceWorkers()[0] || await browser.waitForEvent("serviceworker");
     async function checkPreferences(web,completion){
       for(const [control,expected] of [[webSearchToggle,web],[completionToggle,completion]]){
-        const deadline=Date.now()+5_000;
-        while(await control.getAttribute("aria-checked")!==String(expected) && Date.now()<deadline)
-          await new Promise(resolve=>setTimeout(resolve,40));
-        assert.equal(await control.getAttribute("aria-checked"),String(expected));
+        await waitForChecked(control,expected,5_000);
         assert(await control.isEnabled(),"The switch remains operable");
       }
       await settingsWorker.evaluate(async({web,completion})=>{
@@ -178,7 +180,7 @@ const {chromium} = require(process.argv[3] ? path.resolve(process.argv[3]) : "pl
     await waitForManualSearch();
     sameLayout(stableLayout,await panelLayout(),"Manual search completion");
     await webSearchToggle.click();
-    await waitForChecked("true");
+    await waitForChecked(webSearchToggle,true);
     sameLayout(stableLayout,await panelLayout(),"Enabling automatic search");
     assert.equal(await manualWebSearch.count(),0,"Manual search is hidden while automatic search is enabled");
     await tab.getByRole("tab",{name:"Internal matches"}).click();
@@ -190,7 +192,7 @@ const {chromium} = require(process.argv[3] ? path.resolve(process.argv[3]) : "pl
     await webSearchToggle.waitFor();
     sameLayout(stableLayout,await panelLayout(),"Returning to web matches");
     await webSearchToggle.click();
-    await waitForChecked("false");
+    await waitForChecked(webSearchToggle,false);
     await waitForManualSearch();
     sameLayout(stableLayout,await panelLayout(),"Disabling automatic search");
     const dividerCount=await tab.locator("#freecode-panel .body").evaluate(body=>
@@ -202,7 +204,7 @@ const {chromium} = require(process.argv[3] ? path.resolve(process.argv[3]) : "pl
     await bulb.click();
     sameLayout(stableLayout,await panelLayout(),"Reopening the panel");
     await webSearchToggle.click();
-    await waitForChecked("true");
+    await waitForChecked(webSearchToggle,true);
     await bulb.click();
     let automaticRequests=0;
     const countAutomaticRequest=request=>{
@@ -212,7 +214,7 @@ const {chromium} = require(process.argv[3] ? path.resolve(process.argv[3]) : "pl
     await tab.goto("https://leetcode.com/problems/coin-change/description/",{waitUntil:"domcontentloaded"});
     await tab.locator("#freecode-panel .bulb").waitFor();
     const automaticDeadline=Date.now()+10_000;
-    while(automaticRequests===0 && Date.now()<automaticDeadline)await new Promise(resolve=>setTimeout(resolve,100));
+    while(automaticRequests===0 && Date.now()<automaticDeadline)await delay(100);
     browser.off("request",countAutomaticRequest);
     assert(automaticRequests>0,"Opting in preloads web matches when the next problem opens while the panel is closed");
     await tab.locator("#freecode-panel .bulb").click();
@@ -232,14 +234,7 @@ const {chromium} = require(process.argv[3] ? path.resolve(process.argv[3]) : "pl
     await manager.goto(options);
     const probe=fs.readFileSync(path.join(__dirname,"../tests/webkit/dataset.js"),"utf8");
     for (const [page,flag] of [[manager,"nextProblem"],[tab,"nativeInserted"]]) {
-      const deadline=Date.now()+20000;
-      let result;
-      do {
-        result=await page.evaluate(probe);
-        if(result[flag])break;
-        assert.equal(result.error,undefined);
-        await new Promise(resolve=>setTimeout(resolve,150));
-      } while(Date.now()<deadline);
+      const result=await runProbe(page,probe,{ready:flag});
       assert(result[flag],"Dataset probe failed: "+JSON.stringify(result));
     }
     // Exercise the extension's real IndexedDB stores in the disposable profile.
@@ -280,13 +275,7 @@ const {chromium} = require(process.argv[3] ? path.resolve(process.argv[3]) : "pl
     await tab.goto("https://leetcode.com/problems/"+slug+"/description/",{waitUntil:"domcontentloaded"});
     const bankProbe=fs.readFileSync(path.join(__dirname,"../tests/webkit/bank.js"),"utf8")
       .replace("FREECODE_BANK_CASE",()=>JSON.stringify(example));
-    const bankDeadline=Date.now()+20000;
-    let check;
-    do {
-      check=await tab.evaluate(bankProbe);
-      if (!check.pending) break;
-      await new Promise(resolve=>setTimeout(resolve,150));
-    } while(Date.now()<bankDeadline);
+    const check=await runProbe(tab,bankProbe);
     assert(check.nativeInserted,"Bundled source missing after clearing import: "+JSON.stringify({expected:example,actual:check}));
     console.log("Bundled bank and question-mark attribution",check);
     console.log("Local file import, previous snapshot retention, company-only rows and removal passed.");

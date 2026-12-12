@@ -10,7 +10,8 @@ async function inspectInstall(directory, profile, expectedVersion, previousId, e
     executablePath: chromium.executablePath(),
     headless: true,
     ignoreDefaultArgs: ["--disable-extensions"],
-    args: ["--disable-extensions-except=" + directory, "--load-extension=" + directory, "--no-first-run"],
+    args: ["--disable-extensions-except=" + directory, "--load-extension=" + directory,
+      "--no-first-run", "--host-resolver-rules=MAP * ~NOTFOUND"],
   });
   let id;
   try {
