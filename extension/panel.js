@@ -71,7 +71,6 @@
     };
     const sheet=element("link","",root);
     sheet.rel="stylesheet";sheet.href=api.runtime.getURL("desk.css");
-    element("style",globalThis.FreeCodeEvidenceStyle,root);
     const bulb=button("",root,"bulb");
     bulb.setAttribute("aria-label","Open freeCode");
     bulb.setAttribute("aria-controls","freecode-reports");
