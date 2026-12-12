@@ -14,7 +14,7 @@ from zipfile import ZipFile
 import chrome
 
 ROOT = Path(__file__).resolve().parents[1]
-BANK_SHA256 = '414625848bbd8f7519fc10beb793514ad9f10d26811e969c0032af9311ba78ca'
+BANK = 'evidence/company-dataset.json'
 HOST = 'freeCode.app/Contents/'
 EXTENSION = HOST + 'PlugIns/freeCode Extension.appex/Contents/'
 
@@ -56,24 +56,41 @@ def match_bytes(bundle, expected, prefix=''):
 
 def verify(folder, ref):
     commit = subprocess.check_output(['git', '-C', ROOT, 'rev-parse', '--verify', ref + '^{commit}'], text=True).strip()
-    tree = subprocess.check_output(['git', '-C', ROOT, 'archive', commit, 'extension', 'scripts/chrome.py'])
+    tree = subprocess.check_output(['git', '-C', ROOT, 'archive', commit, 'extension', 'scripts/chrome.py',
+                                    'datasets/company-bank.sha256', 'datasets/trueinterview-bank.json'])
     with tarfile.open(fileobj=io.BytesIO(tree)) as source:
         require(source.extractfile('scripts/chrome.py').read() == (ROOT / 'scripts/chrome.py').read_bytes(),
                 'Run the Chrome builder from the revision under review')
+        bank_digest = source.extractfile('datasets/company-bank.sha256').read().decode().strip()
+        live = json.loads(source.extractfile('datasets/trueinterview-bank.json').read())
         shared = {m.name[len('extension/'):]: source.extractfile(m).read() for m in source.getmembers()
                   if m.isfile() and m.name.startswith('extension/')}
     version = json.loads(shared['manifest.json'])['version']
-    require(hashlib.sha256(shared['evidence/company-dataset.json']).hexdigest() == BANK_SHA256,
-            'Public bank differs from the reviewed snapshot')
-    for token in ('© TrueInterview', 'https://creativecommons.org/licenses/by/4.0/', '19cdf69e9735a4252fa5df49018762f965c12364'):
+    require(BANK not in shared, 'The generated bank must be separate from the public source tree')
+    registry = json.loads(shared['evidence/upstreams.json'])
+    sources = ['https://github.com/' + item['repository'] + '/tree/' + item['reviewed'] for item in registry]
+    for token in ('© TrueInterview', 'https://creativecommons.org/licenses/by/4.0/', live['source']['url'], *sources):
         require(token in shared['THIRD_PARTY_NOTICES.txt'].decode(), 'Incomplete attribution: ' + token)
     names = {kind: 'freeCode-' + kind + '-' + version + '.zip' for kind in ('Chrome','Safari','macOS')}
     require({p.name for p in folder.glob('*.zip')} == set(names.values()), 'Expected exactly three browser ZIPs')
     hashes = {name: hashlib.sha256((folder / name).read_bytes()).hexdigest() for name in names.values()}
     provenance = json.loads((folder/'provenance.json').read_bytes())
+    require(provenance.get('distribution') in ('developer-unnotarized','production-notarized'),
+            'Personal or unrecognized distributions cannot be submitted as public releases')
     require(provenance['sourceCommit'] == commit and provenance['version'] == version, 'Wrong release revision or version')
     require(sorted((a['name'], a['sha256']) for a in provenance['assets']) == sorted(hashes.items()), 'Incorrect provenance checksums')
     require(sorted((folder/'SHA256SUMS').read_text().splitlines()) == sorted(value+'  '+name for name,value in hashes.items()), 'Incorrect SHA256SUMS')
+    # Authenticate the generated resource against the Git pin. Do not trust a local build cache.
+    with ZipFile(folder/names['Safari']) as bundle:
+        require(bundle.getinfo(BANK).file_size <= 20 * 1024 * 1024, 'Unexpected public bank size')
+        bank = bundle.read(BANK)
+    require(hashlib.sha256(bank).hexdigest() == bank_digest, 'Public bank differs from the reviewed snapshot')
+    document = json.loads(bank)
+    snapshots = document.get('snapshots', [])
+    require(document.get('schemaVersion') == 2 and len(snapshots) == 4 and
+            [entry['source']['url'] for entry in snapshots if entry.get('bundledOnly')] == sources and
+            [entry for entry in snapshots if not entry.get('bundledOnly')] == [live], 'Wrong public sources')
+    shared[BANK] = bank
     with tempfile.TemporaryDirectory() as tmp:
         # Rebuild the Chrome adapter from the tagged public bytes in an empty directory.
         chrome.SOURCE = Path(tmp)/'source'
@@ -94,9 +111,12 @@ def verify(folder, ref):
         if provenance['distribution'] == 'production-notarized':
             allowed.update(base + name for base in (HOST, EXTENSION) for name in ('CodeResources', 'embedded.provisionprofile'))
         require(not (native_files - allowed), 'Unexpected native files: ' + str(native_files - allowed))
+        builds = set()
         for base, identifier in ((HOST, 'com.interviewdesk.practice'),(EXTENSION, 'com.interviewdesk.practice.Extension')):
             info = plistlib.loads(bundle.read(base+'Info.plist'))
             require(info['CFBundleIdentifier'] == identifier and info['CFBundleShortVersionString'] == version, 'Wrong native bundle')
+            builds.add(info['CFBundleVersion'])
+        require(len(builds) == 1, 'The Safari app and extension must share a build number')
     print('Verified exact public browser resources, packaged attribution, native versions and all ZIP digests at '+commit)
 
 

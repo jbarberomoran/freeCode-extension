@@ -10,6 +10,9 @@ const document={schemaVersion:1,source,problems:{"two-sum":{Amazon:{"30d":83.5,"
 const normalized=validate(document);
 assert.equal(Object.getPrototypeOf(normalized.problems),null);
 assert.deepEqual({...normalized.problems["two-sum"].Amazon},{"30d":83.5,"90d":null,olderThan180d:0});
+for(const [updated,error] of [["2026-01",/must be YYYY-MM-DD/],["2026-02-29",/not a calendar date/]])
+  assert.throws(()=>validate({...document,source:{...source,updated}}),error);
+assert.equal(validate({...document,source:{...source,updated:"2024-02-29"}}).source.updated,"2024-02-29");
 const recencyRows={
   "All only":{all:null},
   "Older listing":{olderThan180d:null},
@@ -19,6 +22,21 @@ const recencyRows={
   "Six months":{"180d":1},
   "Year":{"365d":1}
 };
+// Window precedence is independent of property order and numeric frequency.
+const order=["30d","90d","180d","365d","olderThan180d","all"];
+for(const [age,window] of [[-1,null],[0,"30d"],[30,"30d"],[31,"90d"],[90,"90d"],
+  [91,"180d"],[180,"180d"],[181,"365d"],[365,"365d"],[366,"olderThan180d"]])
+  assert.equal(FreeCodeDatasetFormat.windowForAge(age),window);
+for(let mask=0;mask<64;mask++){
+  const present=order.filter((_,i)=>mask & (1<<i));
+  const first=present[0];
+  const windows=Object.fromEntries(present.reverse().map(key=>[key,null]));
+  const score=first ? 5-order.indexOf(first) : 0;
+  assert.equal(FreeCodeDatasetFormat.recency(windows),score);
+  assert.equal(FreeCodeDatasetFormat.recencyInfo(windows,"2026-11").window,first || "unknown");
+  const dated=score<=1 ? score : Date.UTC(2026,10,30)-parseInt(first,10)*86400000;
+  assert.equal(FreeCodeDatasetFormat.recency(windows,"2026-11"),dated);
+}
 assert.deepEqual(global.FreeCodeDatasetFormat.rankCompanies(recencyRows,"2026-12"),[
   "Thirty A","Thirty Z","Ninety null","Six months","Year","Older listing","All only"
 ]);

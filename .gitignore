@@ -1,7 +1,10 @@
 dist/
 dist-dev/
 .build/
+/company-libraries*.json
+ci/browser-tests/node_modules/
 __pycache__/
 .DS_Store
 xcuserdata/
 *.xcuserstate
+/extension/evidence/company-dataset.json

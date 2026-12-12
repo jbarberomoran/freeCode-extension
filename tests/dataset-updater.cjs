@@ -75,7 +75,10 @@ global.browser = {
     },
   },
 };
-global.FreeCodeBundledDataset = { snapshots: async () => [sourceA, sourceB] };
+global.FreeCodeBundledDataset = { snapshots: async options => {
+  assert.deepEqual(options,{updatesOnly:true},"Pinned release snapshots must never enter scheduled downloads");
+  return [sourceA, sourceB];
+} };
 global.FreeCodeDatasetStore = {
   async readAutomaticSources() {
     return cached;
@@ -91,15 +94,15 @@ global.FreeCodeDatasetStore = {
 };
 let revisions = { A: sha("c"), B: sha("b") };
 global.FreeCodeUpstreamData = {
-  snapshots: [sourceA, sourceB],
   async head(item) {
-    return revisions[item.upstreamId];
+    return {sha:revisions[item.upstreamId]};
   },
   async refresh(item, revision) {
     refreshCalls.push(item.upstreamId);
     return snapshot(item.upstreamId, revision);
   },
 };
+require("../extension/evidence/dataset-collection.js");
 require("../extension/evidence/dataset-updater.js");
 const updater = global.FreeCodeDatasetUpdater;
 (async () => {
@@ -174,6 +177,40 @@ const updater = global.FreeCodeDatasetUpdater;
     alarms.some((entry) => entry[0] === "clear"),
     "off clears the scheduled alarm",
   );
+  assert.deepEqual(await updater.updateIfDue({force:true}),{checked:false},"Off wins over a forced check");
+
+  // A documentation-only commit changes the checked head without changing the
+  // underlying dataset. Persist that head so the next check skips the download.
+  storage.freecodeDatasetUpdateFrequency="daily";
+  const before=cached, lastUpdated=storage.freecodeDatasetUpdateStatus.lastUpdated;
+  let downloads=0;
+  global.FreeCodeUpstreamData.refresh=async item=>{downloads++;return item;};
+  const checks=await Promise.all([updater.updateIfDue({force:true}),updater.updateIfDue({force:true})]);
+  assert.deepEqual(checks[0],{checked:true,updated:false,reconciled:true});
+  assert.deepEqual(checks[1],checks[0],"Concurrent checks share one update");
+  assert.equal(downloads,1);
+  assert.deepEqual(cached.snapshots,before.snapshots);
+  assert.equal(cached.revisions.A,sha("e"));
+  assert.equal(storage.freecodeDatasetUpdateStatus.lastUpdated,lastUpdated);
+  assert.deepEqual(await updater.updateIfDue({force:true}),{checked:true,updated:false});
+  assert.equal(downloads,1,"Do not download the same revision again");
+
+  // When an approved source is removed, retain only the configured bank.
+  global.FreeCodeBundledDataset.snapshots=async()=>[sourceA];
+  assert.equal((await updater.updateIfDue({force:true})).reconciled,true);
+  assert.deepEqual(cached.snapshots,[before.snapshots[0]]);
+  assert.deepEqual(cached.revisions,{A:sha("e")});
+
+  // No partial automatic bank may be written when the second source fails.
+  const good=cached;
+  global.FreeCodeBundledDataset.snapshots=async()=>[sourceA,sourceB];
+  global.FreeCodeUpstreamData.head=async()=>({sha:sha("f")});
+  global.FreeCodeUpstreamData.refresh=async(item,revision)=>{
+    if(item.upstreamId==="B")throw new Error("Second download failed");
+    return snapshot(item.upstreamId,revision);
+  };
+  assert.match((await updater.updateIfDue({force:true})).error,/Second download failed/);
+  assert.equal(cached,good);
   console.log(
     "Dataset updater schedules approved sources, preserves automatic history and leaves imports separate.",
   );

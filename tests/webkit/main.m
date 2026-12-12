@@ -51,7 +51,8 @@ static void inspect(void) {
       if (@available(macOS 14.0,*)) config.preferences.inactiveSchedulingPolicy=WKInactiveSchedulingPolicyNone;
       view=[[WKWebView alloc] initWithFrame:NSMakeRect(0,0,1100,750) configuration:config];
       win.contentView=view;[win makeFirstResponder:view];
-      [view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:@"https://leetcode.com/problems/daily-temperatures/description/"]]];
+      NSString *target=[NSString stringWithFormat:@"https://leetcode.com/problems/%@/description/",data[@"slug"] ?: @"daily-temperatures"];
+      [view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:target]]];
     }
     if (tries % 40 == 39 && (e || [data[@"pending"] boolValue])) NSLog(@"Waiting at %@: %@ %@",view.URL,data,e.localizedDescription ?: @"");
     if (++tries < 260 && (e || [data[@"pending"] boolValue])) {

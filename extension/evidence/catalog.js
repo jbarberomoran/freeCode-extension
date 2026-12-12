@@ -20,7 +20,6 @@
   }
   globalThis.FreeCodeText={repair:repairText};
   const DISCOVERY_PREFIXES = ["freecodeStrong:", "jbcodeStrong:"];
-  let bundledPromise;
   const slugOf = value => String(value || "").toLowerCase().trim();
   const validSlug = value => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
   const text = (value, maximum = 180) => typeof value === "string" ? repairText(value).replace(/\s+/g, " ").trim().slice(0, maximum) : "";
@@ -53,73 +52,44 @@
     }
     return [...unique.values()];
   }
-  function row(value, fallbackCompany = "") {
+  function row(value) {
     const slug = slugOf(value?.slug);
-    const company = text(value?.company || fallbackCompany, 100);
+    const company = text(value?.company, 100);
     const evidence = sources(value?.sources);
     const exact = evidence.filter(item => item.match === "Named problem" && item.direct && !item.snippetOnly && item.origin !== "user");
     if (!validSlug(slug) || !company || value?.level !== "High" || !globalThis.FreeCodeEvidenceClassifier.independentAuthors(exact)) return null;
     return {slug, title:text(value?.title || titleFor(slug), 160), company, level:"High", sources:evidence};
   }
-  function isDiscoveryKey(key) { return DISCOVERY_PREFIXES.some(prefix => key.startsWith(prefix)); }
-  async function bundled() {
-    bundledPromise ||= fetch(api.runtime.getURL("evidence/queue-index.json"))
-      .then(response => response.ok ? response.json() : Promise.reject(new Error("catalog unavailable")))
-      .then(value => {
-        if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid catalog");
-        const result = Object.create(null);
-        for (const [company, entries] of Object.entries(value)) {
-          const rows = (Array.isArray(entries) ? entries : []).map(entry => row({...entry, company}, company)).filter(Boolean);
-          if (rows.length) result[company] = rows;
-        }
-        return result;
-      }).catch(error=>{bundledPromise=null;throw error;});
-    return bundledPromise;
+  function reviewed(slug) {
+    const reports = globalThis.FreeCodeReviewedReports;
+    if (!Object.hasOwn(reports, slug)) return [];
+    return reports[slug].map(source =>
+      ({...source, origin:"curated", direct:true, reviewed:true, provider:"Reviewed report"}));
   }
-  async function stored() {
+
+  // Keep pre-rename discoveries readable. Filter keys before validating sources
+  // so visiting a problem never rebuilds an index of every saved company.
+  const keysFor = ({company, slug}) => DISCOVERY_PREFIXES.map(prefix => prefix + company + ":" + slug);
+  function isDiscoveryKey(key, slug) {
+    return key.endsWith(":" + slug) && DISCOVERY_PREFIXES.some(prefix => key.startsWith(prefix));
+  }
+  async function discoveries(slug) {
     const values = await api.storage.local.get(null).catch(() => ({}));
-    const result = [];
+    const groups = [];
     for (const [key, value] of Object.entries(values || {})) {
-      if (!isDiscoveryKey(key)) continue;
-      const normalized = row(value);
-      if (!normalized) continue;
-      const expected = DISCOVERY_PREFIXES.some(prefix => key === prefix + normalized.company + ":" + normalized.slug);
-      if (expected) result.push(normalized);
+      if (!isDiscoveryKey(key, slug)) continue;
+      const entry = row(value);
+      if (!entry || !keysFor(entry).includes(key)) continue;
+      groups.push({company:entry.company, level:"High", sources:entry.sources,
+        reason:"Independent source-linked reports support this exact problem."});
     }
-    return result;
-  }
-  function combine(rows) {
-    const grouped = new Map();
-    for (const candidate of rows) {
-      const normalized = row(candidate);
-      if (!normalized) continue;
-      const key = normalized.company + "\u0000" + normalized.slug;
-      const prior = grouped.get(key);
-      if (!prior) { grouped.set(key, normalized); continue; }
-      grouped.set(key, {...prior, title:prior.title || normalized.title, sources:sources([...prior.sources, ...normalized.sources])});
-    }
-    return [...grouped.values()];
-  }
-  function asGroups(rows) {
-    return combine(rows).map(entry => ({company:entry.company, level:"High", reason:"Independent source-linked reports support this exact problem.", sources:entry.sources})).sort((a,b) => a.company.localeCompare(b.company));
-  }
-  async function companyIndex() {
-    const [base, discoveries] = await Promise.all([bundled().catch(()=>({})), stored()]);
-    const rows = Object.values(base).flat().concat(discoveries);
-    const result = Object.create(null);
-    for (const entry of combine(rows)) (result[entry.company] ||= []).push(entry);
-    for (const entries of Object.values(result)) entries.sort((a,b) => a.title.localeCompare(b.title) || a.slug.localeCompare(b.slug));
-    return result;
+    return groups;
   }
   async function forProblem(slug) {
     const target = slugOf(slug);
     if (!validSlug(target)) return [];
-    const index = await companyIndex();
-    const catalogGroups=asGroups(Object.values(index).flat().filter(entry => entry.slug === target));
-    const reports=globalThis.FreeCodeReviewedReports || {};
-    const reviewed=(Object.hasOwn(reports,target) ? reports[target] : []).map(source=>({...source,origin:"curated",direct:true,reviewed:true,provider:"Reviewed report"}));
-    const reviewedGroups=globalThis.FreeCodeEvidenceClassifier?.summarize ? globalThis.FreeCodeEvidenceClassifier.summarize(reviewed) : [];
-    return mergedGroups(reviewedGroups, catalogGroups);
+    const groups = globalThis.FreeCodeEvidenceClassifier.summarize(reviewed(target));
+    return mergedGroups(groups, await discoveries(target));
   }
   function mergedGroups(groups, catalogGroups) {
     const byCompany = new Map();
@@ -136,12 +106,14 @@
   async function mergeDiscovery(value) {
     const candidate = row(value);
     if (!candidate) return null;
-    const key = "freecodeStrong:" + candidate.company + ":" + candidate.slug;
-    const existing = await api.storage.local.get([key, "jbcodeStrong:" + candidate.company + ":" + candidate.slug]).catch(() => ({}));
-    const old = [existing[key], existing["jbcodeStrong:" + candidate.company + ":" + candidate.slug]].map(row).filter(Boolean);
-    const merged = combine([...old, candidate])[0];
-    await api.storage.local.set({[key]:merged});
+    const keys = keysFor(candidate);
+    const existing = await api.storage.local.get(keys).catch(() => ({}));
+    const prior = keys.map(key => row(existing[key])).filter(entry =>
+      entry?.company === candidate.company && entry.slug === candidate.slug);
+    const merged = {...candidate, title:prior[0]?.title || candidate.title,
+      sources:sources([...prior, candidate].flatMap(entry => entry.sources))};
+    await api.storage.local.set({[keys[0]]:merged});
     return merged;
   }
-  globalThis.FreeCodeCatalog = {forProblem, companyIndex, mergeDiscovery, mergeGroups:mergedGroups, validate:row};
+  globalThis.FreeCodeCatalog = {reviewed, discoveries, isDiscoveryKey, forProblem, mergeDiscovery, mergeGroups:mergedGroups, validate:row};
 })();

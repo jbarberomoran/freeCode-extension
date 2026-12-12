@@ -5,7 +5,7 @@
   const languageEngine=globalThis.freeCodeLanguage;
   if(!engine&&!languageEngine) return;
   const state=globalThis.FreeCodeCppNativeState ||= {
-    monacos:new WeakSet(), editors:new WeakSet(), timers:new WeakMap(), providers:new WeakMap()
+    monacos:new WeakSet(), editors:new WeakSet(), timers:new WeakMap()
   };
   const allowed=()=>/^\/(?:problems|contest\/[^/]+\/problems)\//.test(location.pathname);
   const enabled=()=>document.documentElement.dataset.freecodeSuggestions==="on";
@@ -50,15 +50,10 @@
     if(!allowed() || !monaco?.languages?.registerCompletionItemProvider) return false;
     if(state.monacos.has(monaco)) return false;
     state.monacos.add(monaco);
-    const providers=state.providers.get(monaco)||new Set();
-    state.providers.set(monaco,providers);
     // LeetCode loads Monaco grammars asynchronously. Registering against each known
     // language ID here ensures a later grammar load still receives this provider.
-    const targets=languageEngine ? ["cpp","plaintext","html","css","vue","golang","pgsql",...languageEngine.languageIds] : ["cpp"];
-    const uniqueTargets=targets.filter((language,index,list)=>list.indexOf(language)===index);
-    for(const language of uniqueTargets) {
-      if(providers.has(language))continue;
-      providers.add(language);
+    const targets=languageEngine ? new Set(["cpp","plaintext",...languageEngine.languageIds]) : ["cpp"];
+    for(const language of targets) {
       monaco.languages.registerCompletionItemProvider(language,{
       triggerCharacters:[".",">",":"],
       provideCompletionItems(model,position) {

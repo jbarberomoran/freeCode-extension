@@ -7,7 +7,7 @@
 freeCode is a browser extension for solving LeetCode problems. It adds a yellow lightbulb beside Debug.
 
 - **Web matches** shows companies and the linked interview reports behind each confidence rating.
-- **Internal matches** looks up the current problem in the included offline company bank. Its **?** button lists the contributing datasets.
+- **Internal matches** looks up the current problem in the active local company bank. Its **?** button lists the contributing datasets.
 - A local autocomplete slider controls contextual suggestions in the LeetCode editor.
 
 freeCode is an independent project.
@@ -24,13 +24,26 @@ Confidence describes available public evidence. It does not establish that a com
 
 ## Company datasets
 
-Open the extension options and choose **Company data updates → Check for updates** to select **Daily** (default), **Weekly**, or **Off**. freeCode checks the sources included with your installation. A personal build with the historical libraries checks all four repositories. A manual file import continues to override the automatic bank until you remove it.
+freeCode bundles a reviewed, pinned local index from four sources. The index contains 3,468 problems, 692 companies, and 19,538 distinct company/problem listings at the bundled revisions. The source disclosure in **Internal matches** lists only the sources that contributed to the current problem.
+
+In the extension options, open **Company data updates → Check for updates** and choose **Daily** (default), **Weekly**, or **Off**. The scheduled check refreshes TrueInterview. The other three source snapshots are refreshed during a reviewed build or release, then shipped in the next package. All four sources remain available offline after installation.
+
+Choose **Add local sources** to combine additional local files with the built-in bank. Select a freeCode JSON export or the reviewed GitHub `.tar.gz` or `.tgz` archives for liquidslr, snehasishroy and Kdmeenaa. Pick all desired files in one selection. Sources already bundled are deduplicated. freeCode checks each archive locally and never uploads the files.
+
+**Use only imported data** keeps the original replacement behavior, including on problems missing from the import. Existing imports retain this setting after upgrading. Removing either type of import restores the latest successful automatic update or the bundled bank.
 
 The bulb preloads local evidence when a problem opens. Web searches require a click on **Search web matches** or an explicit opt-in to **Auto web search**. Select **Internal matches** to see the companies listed for the current LeetCode slug. Each reporting window appears once, from shortest to longest. A window refers to its source snapshot. Companies from different snapshots share the same interval heading, with their snapshot months beside their names. When the month is shared, it appears once in the heading. All-time listings have their own group. Click **?** in this tab to see the contributing datasets.
 
-Public releases include a bank derived from TrueInterview’s licensed tables. Its associations are matched by reviewed title correspondence. A bank listing describes what the dataset records. The **Web matches** tab independently shows exact or related public interview accounts. [TrueInterview attribution, coverage and mapping](docs/TRUEINTERVIEW.md)
+Public releases include the four-source index listed below. TrueInterview’s associations are matched by reviewed title correspondence. A bank listing describes what its dataset records. The **Web matches** tab independently shows exact or related public interview accounts.
 
-The converter also supports pinned revisions of the liquidslr, snehasishroy and Kdmeenaa repositories. A private build can include a converted local snapshot, or you can import multiple snapshots together in the extension options. To prepare all three reviewed libraries and the public bank in one local file, run `python3 scripts/prepare-company-libraries.py company-libraries.json` from a clone of this repository. Clearing a replacement restores the included bank. The three upstream repositories provide no explicit license for their bulk data in the reviewed revisions. [Source audit](docs/DATASETS.md) · [Offline conversion](docs/DATASET-IMPORT.md)
+| Bundled source | Snapshot date |
+| --- | --- |
+| [TrueInterview public interview index](https://github.com/kevin-2023-code/Tech-Interview-Questions/tree/63d5cfe7ddd3041708a4cc13c9c814746f7c1b30) | December 8, 2026 |
+| [liquidslr/leetcode-company-wise-problems](https://github.com/liquidslr/leetcode-company-wise-problems/tree/2b71796266751b4736a7ef180efb6847879166ee) | October 20, 2026 |
+| [snehasishroy/leetcode-companywise-interview-questions](https://github.com/snehasishroy/leetcode-companywise-interview-questions/tree/e095c259cfd036e3ddb6886e84d7075c2faac477) | July 12, 2026 |
+| [Kdmeenaa/leetcode-company-wise-problems](https://github.com/Kdmeenaa/leetcode-company-wise-problems/tree/27d1159b396ed3ec4e778cf529782e48bbd60206) | August 27, 2026 |
+
+Distribution of the three additional snapshots is pending review. The [third-party notices](extension/THIRD_PARTY_NOTICES.txt) record the source revisions and terms separately from the MIT software license. [TrueInterview attribution, coverage and mapping](docs/TRUEINTERVIEW.md) · [source audit](docs/DATASETS.md) · [data and import details](docs/DATASET-IMPORT.md)
 
 ## Chrome installation
 
@@ -65,7 +78,7 @@ Autocomplete reads parameters in the active editor locally. It uses declared typ
 
 ## Privacy
 
-Autocomplete and the bundled matches work locally. The first visit to a problem uses local data. If you request a web search, the three providers receive a problem-specific query and can see your IP address. Automatic searches can be turned off in the bulb. [Privacy and storage details](docs/PRIVACY.md)
+Autocomplete and local matches run in your browser. Scheduled data checks contact GitHub without sending the current problem or editor text. If you request a web search or enable **Auto web search**, the three providers receive a problem-specific query and can see your IP address. [Privacy and storage details](docs/PRIVACY.md)
 
 ## Troubleshooting
 
@@ -87,7 +100,7 @@ Update the app in its existing installation location, then refresh the LeetCode 
 
 ## Development
 
-See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for repository layout, testing, packaging, and updates.
+See [development instructions](docs/DEVELOPMENT.md) for repository layout, testing, packaging and updates. The [Chrome Web Store checklist](docs/CHROME-STORE.md) covers public packages and reviewer notes.
 
 ## License
 

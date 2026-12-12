@@ -1,10 +1,20 @@
-/* Safari extension background entry. Load reports.js, classifier.js, web-index.js, then search.js first. */
+/* Shared message boundary for the Safari background page and Chrome worker. */
 (() => {
   "use strict";
   const api=globalThis.browser || globalThis.chrome;
   const CACHE_MS = 10 * 60 * 1000;
   const cache = new Map();
   const inFlight = new Map();
+  // Serialize changes across tabs. A failed write must not poison the queue.
+  let pendingSetting = Promise.resolve();
+  function saveAutocomplete(enabled) {
+    const change = pendingSetting.then(async () => {
+      await api.storage.local.set({jbcodeCppEnabled:enabled});
+      return {enabled};
+    });
+    pendingSetting = change.catch(() => {});
+    return change;
+  }
   const cleanSlug = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const title = value => String(value || "").replace(/\s+/g, " ").trim().slice(0, 120);
   function safeProblem(value) {
@@ -16,10 +26,10 @@
   }
   async function companyDataset(slug) {
     const imported=await globalThis.FreeCodeDatasetStore.read(slug);
-    if (imported.metadata) return imported;
+    if (imported.metadata && !imported.metadata.supplemental) return imported;
     const automatic=await globalThis.FreeCodeDatasetStore.readAutomatic(slug);
-    if (automatic.metadata) return automatic;
-    return globalThis.FreeCodeBundledDataset.read(slug);
+    const base=await globalThis.FreeCodeBundledDataset.read(slug,automatic);
+    return imported.metadata ? globalThis.FreeCodeDatasetCollection.alongside(imported,base) : base;
   }
   async function lookup(input, {force = false} = {}) {
     const problem = safeProblem(input);
@@ -46,7 +56,7 @@
         else failures.push(result.provider + " · " + (result.message || "Unavailable"));
       }
     });
-    const curated = (Object.hasOwn(globalThis.FreeCodeReviewedReports,problem.slug) ? globalThis.FreeCodeReviewedReports[problem.slug] : []).map(source => ({...source, origin:"curated", reviewed:true, direct:true, provider:"Reviewed report"}));
+    const curated = globalThis.FreeCodeCatalog.reviewed(problem.slug);
     const groups = globalThis.FreeCodeEvidenceClassifier.summarize([...curated, ...live]);
     const result = {problem, groups, coverage:providers, failures, checkedAt:Date.now()};
     const discoveries = [];
@@ -73,13 +83,23 @@
       return url.protocol === "https:" && (url.hostname === "leetcode.com" || url.hostname === "www.leetcode.com");
     } catch { return false; }
   }
-  api.runtime.onMessage.addListener((message, sender) => {
+  function handleMessage(message, sender) {
     if (!isLeetCodeSender(sender)) return undefined;
+    if (message?.type === "freecode-set-autocomplete" && typeof message.enabled === "boolean") {
+      return saveAutocomplete(message.enabled);
+    }
     if (message?.type === "freecode:dataset" && typeof message.slug==="string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(message.slug)) {
       return companyDataset(message.slug).catch(()=>({error:"Company dataset unavailable."}));
     }
     if (message?.type !== "freecode:evidence") return undefined;
     return lookup(message.problem, {force:Boolean(message.force)}).catch(error => ({error:error?.message || "Unable to search public interview reports.", groups:[], coverage:[], failures:[]}));
+  }
+  api.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    const reply = handleMessage(message, sender);
+    if (!reply || globalThis.browser) return reply;
+    // Older Chrome versions only keep the callback channel open for true.
+    reply.then(sendResponse, error => sendResponse({error:error?.message || String(error)}));
+    return true;
   });
   globalThis.FreeCodeEvidenceBackground = {lookup, safeProblem, companyDataset, isLeetCodeSender};
 })();

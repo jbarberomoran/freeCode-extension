@@ -6,54 +6,87 @@
 | --- | --- |
 | `extension/` | Shared runtime, evidence classifier, company catalog, and assets |
 | `safari/freeCode/freeCode.xcodeproj` | Safari host app and extension project |
-| `scripts/` | Catalog, verification, archive, and release scripts |
-| `tests/` | Unit and native WebKit checks |
-| `dist/<version>/` | Generated paired Chrome and Safari archives |
+| `scripts/` | Data conversion, packaging, verification and browser runners |
+| `tests/` | Unit tests, offline Chrome scenarios and native WebKit probes |
+| `.build/chrome/` | Standalone unpacked Chrome build and ZIP |
+| `dist-dev/<version>/` | Developer archives and ad-hoc signed macOS app |
+| `dist/<version>/` | Production output |
 
-Run commands from the repository root.
+## Runtime map
+
+Start with `extension/manifest.json`. Its script lists define the load order for both browsers. The Chrome builder turns the background list into one classic service worker.
+
+| Context | Responsibility | First test to run |
+| --- | --- | --- |
+| LeetCode page | `cpp-native.js` attaches to Monaco. The C++ engine and language-specific parameter parsers return local suggestions. | `node tests/monaco.cjs` |
+| Isolated content script | `panel.js` mounts the bulb on problem and contest routes. `evidence/ui.js` owns both tabs. `setting-sync.js` reconciles rapid edits with storage. | `node tests/setting-sync.cjs` |
+| Background | `evidence/background.js` checks the sender, serializes autocomplete writes, coalesces searches by slug and selects the active bank. | `node tests/evidence.cjs` |
+| Options and background | `evidence/dataset-store.js` keeps imports and automatic snapshots in separate IndexedDB stores. The updater checks TrueInterview on the selected schedule. The other three bundled snapshots change only with a reviewed build or release. Locally selected archives use the packaged hash registry. | `node tests/dataset-updater.cjs` |
+
+The intentional legacy names are part of the on-device format. All languages use `jbcodeCppEnabled`. The catalog reads both `jbcodeStrong:` and `freecodeStrong:` discoveries. Renaming those keys requires a migration.
+
+Web searches start on a trusted click or after opt-in. Concurrent requests for a slug share one lookup. A successful or partial result can stay in memory for ten minutes. A complete outage leaves manual retry available. Local discoveries survive worker restarts.
 
 ## Prerequisites
 
 - Node.js 22 for the test suite
-- Python 3 for release packaging
+- Python 3 for release packaging and curl for the first download of the pinned archives
 - Xcode 27 and macOS for the Safari host app (the project uses the Xcode 27 project format)
 - Chrome for an unpacked development extension
 - Safari for manual extension testing
 
-The runtime ships without npm dependencies. Install locked browser QA tools with `npm ci --prefix ci/browser-tests`.
+The runtime ships without npm dependencies. Run the commands below from the repository root. Keep automated tests out of personal browser profiles.
 
 ## Verify
 
-Run the complete test suite:
+### Local regression tests
 
+    python3 scripts/prepare-company-libraries.py
     node scripts/test.cjs
+    node tests/public-bank/check.cjs
 
-The suite checks completion behavior, evidence classification, the bundled catalog, and registration with a simulated Monaco editor. After building the developer packages on macOS, run the packaged Safari extension tests against LeetCode’s live WebKit editor.
+The generator writes the ignored combined company index from the tracked TrueInterview base and the three reviewed pinned snapshots. From a fresh checkout it obtains the pinned archives during preparation. Pass `--archives DIR` to use reviewed `owner.tar.gz` archives instead. `scripts/chrome.py` and `scripts/release.py` run it automatically before their public-bank checks, so invoke it directly only when reviewing data changes. Do not commit the generated file. The test commands check the reviewed combined bank, attribution and title map. The packaged worker and browser tests below run separately.
 
+### Packaged Chrome extension
+
+    npm ci --prefix ci/browser-tests
+    qa=ci/browser-tests/node_modules
+    "$qa/.bin/playwright-core" install chromium
     version=$(node -p "require('./extension/manifest.json').version")
-    python3 scripts/test-webkit.py --resources "dist-dev/$version/freeCode.app/Contents/PlugIns/freeCode Extension.appex/Contents/Resources"
+    python3 scripts/chrome.py "$version"
+    chrome=".build/chrome/freeCode-Chrome-$version"
+    node tests/chrome-worker.cjs "$chrome"
+    node scripts/test-chrome.cjs "$chrome" "$qa/playwright-core" "$qa/monaco-editor/min/vs"
 
-The switch test sends native pointer clicks to both footer controls and verifies that rapid changes survive a page reload. Run it alone with `--toggles-only`. The editor tests accept suggestions in the 19 algorithm language modes and also check a SQL regression.
+The lockfile selects DOMPurify 3.5.1 for the npm dependency. Monaco 0.58.0 also inlines a separate 3.4.17 copy in its prebuilt AMD test fixture. The npm override cannot change that copy. Serve this fixture only to isolated tests with the repository's synthetic inputs. The tests do not enable template sanitization. Neither Monaco nor DOMPurify belongs in a browser package. Recheck the [upstream advisory](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j) and the prebuilt copy at the next Monaco upgrade.
 
-To exercise the shipped provider scripts in an isolated macOS WebKit view and headless Chrome using local Monaco models, use the locked Monaco package installed by `npm ci` and the developer archives built above.
+The final command uses a disposable headless Chrome profile with local Monaco, blocked external DNS and controlled provider responses. It tests the editor, both tabs, rapid switch changes, dataset replacement, network failures and navigation while a search is pending. Omit the Monaco argument for a separate live LeetCode check. If LeetCode shows a verification page, the live editor check remains unverified.
 
-    python3 scripts/test-browser-apps.py ci/browser-tests/node_modules/monaco-editor/min/vs --dist "dist-dev/$version"
+### macOS and WebKit
 
-The runners use a temporary Chrome profile and a nonpersistent WebKit data store. Neither launches Safari.app nor opens a visible window. The fixtures include mixed parameter types and check silent contexts.
+Use the QA dependencies from the Chrome step. Build from a clean commit so the archive verifier can compare the packaged resources and checksums with that revision.
 
-## Rebuild the catalog
+    qa=ci/browser-tests/node_modules
+    version=$(node -p "require('./extension/manifest.json').version")
+    python3 scripts/release.py
+    dist="dist-dev/$version"
+    python3 scripts/verify-public-release.py "$dist" --ref HEAD
+    python3 scripts/test-browser-apps.py "$qa/monaco-editor/min/vs" --dist "$dist"
+    python3 scripts/test-webkit.py --resources "$dist/freeCode.app/Contents/PlugIns/freeCode Extension.appex/Contents/Resources"
 
-Company matches uses the bundled index of high-confidence exact matches. Rebuild after editing reviewed public reports:
+The first browser runner uses the packaged editor scripts with local Monaco, headless Google Chrome and a nonpersistent WebKit view. The second loads the Safari WebExtension against live LeetCode in a hidden WebKit host. It checks both tabs, data attribution, the 19 algorithm modes, SQL and rapid switch changes across reloads. Add `--toggles-only` to isolate the switch test. Neither runner opens Safari.app.
 
-    node scripts/build-queue-index.cjs
+Both builders refuse to overwrite a version. Move earlier developer output aside before rebuilding the same version. Keep any manually installed Chrome directory at its original path.
 
-The builder applies the shared classifier. The test suite verifies link structure, exact-match confidence, distinct authors and agreement with the generated catalog.
+## Check reviewed reports
+
+Edit the public reports in `extension/evidence/reports.js`. The Web matches tab classifies the current problem directly. Run `node tests/catalog.cjs` to check confidence, attribution and source links. Review changes to the expected high-confidence pairs in `tests/fixtures/reviewed-high.json` alongside changes to the reports. This fixture stays out of the browser packages.
 
 ## Build a release
 
-For a new release, update `extension/manifest.json`, both Safari target versions and both build numbers in the Xcode project. The packager checks that the app and browser versions agree and refuses to overwrite an existing version.
+For a new release, update `extension/manifest.json` and the shared `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` settings in the Xcode project. Both Safari targets inherit these values. The packager checks that the app and browser versions agree, regenerates the combined company index, runs the public-bank checks, and refuses to overwrite an existing version.
 
-Build developer packages with `python3 scripts/release.py`. Use them to exercise the packaged runtime on fresh profiles. Development output belongs under `dist-dev/<version>/`. Build the Chrome package alone with `python3 scripts/chrome.py <version>`.
+Use the [verification steps](#verify) for local developer builds.
 
 For a direct macOS distribution, install a Developer ID Application certificate and matching private key in the signing Mac’s Keychain. Set up a notarytool Keychain profile locally, using Apple’s interactive prompts. Check the available identity names with `security find-identity -v -p codesigning`. The certificate, its private key and notarization credentials must stay out of the repository, issue tracker and build logs.
 
@@ -96,34 +129,34 @@ Avoid generic keyword floods. freeCode should remain silent when it cannot infer
 
 ## Evidence changes
 
-Reviewed reports require the original public URL, company, LeetCode problem slug, exact or variant designation, and source attribution. Do not copy article text into the repository. Do not add company tags from paid products, private datasets, or unsourced reposts.
+Reviewed reports require the original public URL, company, LeetCode problem slug, exact or variant designation, and source attribution. Do not copy article text into the repository. Do not add web-evidence catalog tags from paid products, private datasets, or unsourced reposts.
 
 Live search can discover high-confidence exact matches. Those discoveries remain in local extension storage and are not written back into the repository automatically.
 
 ## Before release
 
 1. Run `node scripts/test.cjs`.
-2. Run `node scripts/build-queue-index.cjs`.
-3. Build the public packages, run the packaged Chrome and WebKit tests, and verify the exact final archives before upload.
+2. Run `node tests/public-bank/check.cjs`.
+3. Build the public packages, which regenerate the combined index, then run the packaged Chrome and WebKit tests and verify the exact final archives before upload.
 4. Install the generated Chrome and Safari packages locally.
 5. Check the lightbulb, both matches tabs, the source disclosure, autocomplete slider, and a non-C++ completion on a LeetCode problem.
-
-To run the packaged Chrome extension on the live LeetCode editor, unzip the Chrome release into a temporary directory and run `node scripts/test-chrome.cjs /path/to/unpacked /path/to/playwright-core`. Install that Playwright version’s Chromium / Chrome for Testing browser first. The test runs headless with a disposable profile.
 
 ## Feature pull requests
 
 Use a feature branch for each change and push work in progress to GitHub. Open a pull request against `main`. The Extension tests workflow runs on each pull request. Verify that it passes on the latest commit before merging. For editor or browser changes, also record the Chrome and Safari results on the pull request. Publish the versioned packages after the feature merges.
 
-The pull request workflow exercises Chrome's packaged extension and native suggestion menu against pinned Monaco fixtures. To use the same fixtures locally, pass the Monaco `min/vs` directory as the last argument to `scripts/test-chrome.cjs`. For Safari-specific checks the test host embeds WebKit and does not launch Safari.app. Keep automated tests out of personal browser sessions.
-
 ## Dataset integration and updates
+
+The base is the bundled four-source index, or the last successful TrueInterview update combined with the same three pinned source snapshots. An explicit supplemental import merges the two indexed rows for the requested slug at read time. That keeps later TrueInterview updates visible. A replacement import, including every legacy import, overrides the entire base even when a problem has no matches. The picker sets the mode in IndexedDB. An imported document cannot choose it. Source revisions and the last checked GitHub head are stored separately so documentation-only changes do not cause repeated downloads.
 
 The dataset manager validates the selected snapshots, indexes their union by problem and company name (ignoring case and common word separators across sources), and replaces records in an extension-origin IndexedDB transaction. The primary key is the canonical problem slug. One read-only transaction fetches the metadata and that slug's companies, contributing sources and recency scores. The newest supported lower bound across snapshots selects the evidence for each company. Each reporting interval appears once. Within an interval, newer source dates appear first, with alphabetical ties. A local change marker invalidates already open panels after a successful replacement or deletion. CSV parsing and file validation run outside the LeetCode editor. No imported data enters the autocomplete scripts.
 
-The browser update preference is stored under `freecodeDatasetUpdateFrequency`. New installations use a daily interval. Weekly checks and disabling automatic checks are available in the extension options. A browser that missed its scheduled check can catch up when its background process starts. The local bank stays available while the updater validates a revision.
+The browser update preference is stored under `freecodeDatasetUpdateFrequency`. New installations use a daily interval. Weekly checks and disabling automatic checks are available in the extension options. This setting applies to TrueInterview only. A browser that missed its scheduled check can catch up when its background process starts. The local bank stays available while the updater validates a revision.
 
-Run `python3 scripts/watch-datasets.py --check` to compare the audited CSV and license files against current upstream trees. The scheduled workflow performs this read-only check on Mondays. A change that affects data or licensing requires review. A code-only or README-only commit does not flag a data refresh. Update the reviewed SHA in `datasets/upstreams.json` after examining a private-source diff. For the bundled TrueInterview source, review the license, title mappings and generated index before updating `datasets/trueinterview-source.json`. A failed network request counts as an incomplete check.
+Run `python3 scripts/watch-datasets.py --check` to compare the audited CSV and source files against current upstream trees. The scheduled workflow performs this read-only check on Mondays. A change that affects data or stated source terms requires review. A code-only or README-only commit does not flag a data refresh. For each reviewed company-tag source, record the exact commit and SHA-256 of the decompressed GitHub source TAR in `extension/evidence/upstreams.json`, then regenerate the combined index with `python3 scripts/prepare-company-libraries.py`. For TrueInterview, review its CC BY attribution, title mappings and generated base before updating `datasets/trueinterview-bank.json`. A failed network request counts as an incomplete check.
 
-For authorized source material, regenerate a snapshot with the offline converter and validate it before importing. Keep its original attribution, the date the data represents and a source URL pointing to the reviewed version. The source's last commit may have changed only documentation.
+The generated file is pinned by its exact SHA-256 in `datasets/company-bank.sha256`. When changing sources, run `node scripts/assemble-bank.cjs DIR > .build/candidate.json` with the three reviewed `owner.tar.gz` files in `DIR` and an existing `.build/` directory. Inspect the resulting rows, dates, attribution and overlap. Only after review, record the digest of that file, update the expected coverage in `tests/public-bank/check.cjs`, and rerun the generator with `--archives DIR`. The standard build reuses a verified file when its digest already matches.
 
-An approved source can be enabled by adding `datasets/approved.json` in a reviewed PR. It contains `repository`, a 40-character `revision`, a `permissionUrl` documenting rights to the data, an optional `csvDirectory`, and the import format's `source` object. Use a source URL pinned to that revision. The workflow checks out that commit, processes only local company CSV files, validates the resulting JSON, and uploads the importable artifact. It never advances the approved commit automatically. The optional CSV registry has no approved upstream. The public release uses the separately licensed TrueInterview index. See [its generation notes](TRUEINTERVIEW.md).
+For an additional reviewed source, regenerate a snapshot with the offline converter and validate it before importing. Keep its original attribution, the date the data represents and a source URL pointing to the reviewed version. The source's last commit may have changed only documentation.
+
+A reviewed source can be added through `datasets/approved.json` in a reviewed PR. It contains `repository`, a 40-character `revision`, a required HTTPS `permissionUrl`, an optional `csvDirectory`, and the import format's `source` object. Use a source URL pinned to that revision. The workflow checks out that commit, processes only local company CSV files, validates the resulting JSON, and uploads the importable artifact. It never advances the approved commit automatically. The four bundled sources are documented in [DATASETS.md](DATASETS.md); see [TrueInterview generation notes](TRUEINTERVIEW.md) for its distinct CC BY component.

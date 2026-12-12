@@ -61,101 +61,72 @@
     if (existing) await api.alarms.clear(ALARM_NAME);
     await api.alarms.create(ALARM_NAME, { periodInMinutes: PERIODS[frequency] });
   }
-  async function knownSnapshots() {
+  async function refreshBank() {
     const upstream = globalThis.FreeCodeUpstreamData;
-    const configured =
-      typeof upstream?.snapshots === "function" ? await upstream.snapshots() : upstream?.snapshots;
-    if (Array.isArray(configured) && configured.length) return configured;
-    return globalThis.FreeCodeBundledDataset.snapshots();
-  }
-  const asDocument = (snapshots) =>
-    snapshots.length === 1 ? snapshots[0] : { schemaVersion: 2, snapshots };
+    if (!upstream?.head || !upstream?.refresh)
+      throw new Error("No approved dataset updater is available.");
 
-  async function updateIfDue({ force = false, scheduled = false } = {}) {
-    if (running) return running;
-    running = (async () => {
-      const start = now(),
-        initial = await settings();
-      if (
-        initial.frequency === "off" ||
-        (!force && !isDue(initial.status, initial.frequency, start, scheduled))
-      )
-        return { checked: false };
-      // Store this before network I/O so cold-starts cannot cause retry storms.
-      await writeStatus({ lastChecked: start, error: null });
-      try {
-        const upstream = globalThis.FreeCodeUpstreamData;
-        if (!upstream?.head || !upstream?.refresh)
-          throw new Error("No approved dataset updater is available.");
-        const snapshots = await knownSnapshots();
-        const cached = await globalThis.FreeCodeDatasetStore.readAutomaticSources();
-        const cachedByKey = new Map(
-          (cached.snapshots || []).map((snapshot) => [sourceKey(snapshot), snapshot]),
-        );
-        const previous = cached.revisions || {};
-        const heads = await Promise.all(
-          snapshots.map(async (snapshot) => ({
-            snapshot,
-            key: sourceKey(snapshot),
-            revision: revisionOf(await upstream.head(snapshot)),
-          })),
-        );
-        if (heads.some((item) => !item.revision))
-          throw new Error("An approved source did not provide a revision.");
-        if (heads.some((item) => !item.key))
-          throw new Error("An approved source has no stable identifier.");
-        const changed = heads.filter(
-          (item) =>
-            item.revision !==
-            (previous[item.key] ||
-              sourceRevision(cachedByKey.get(item.key)) ||
-              sourceRevision(item.snapshot)),
-        );
-        const cachedKeys = new Set(cachedByKey.keys()),
-          knownKeys = new Set(heads.map((item) => item.key));
-        const reconcile =
-          cachedKeys.size > 0 &&
-          (cachedKeys.size !== knownKeys.size ||
-            [...knownKeys].some((key) => !cachedKeys.has(key)));
-        if (!changed.length && !reconcile) return { checked: true, updated: false };
-        const refreshed = [];
-        for (const item of heads) {
-          const baseline = cachedByKey.get(item.key) || item.snapshot;
-          if (!changed.some((change) => change.key === item.key)) {
-            refreshed.push(baseline);
-            continue;
-          }
-          if ((await settings()).frequency === "off")
-            return { checked: true, updated: false, cancelled: true };
-          refreshed.push(await upstream.refresh(baseline, item.revision));
-        }
-        // Validate and write in one IndexedDB transaction after checking whether
-        // the user turned automatic checks off while a fetch was in flight.
-        if ((await settings()).frequency === "off")
-          return { checked: true, updated: false, cancelled: true };
-        const upstreamRevisions = Object.fromEntries(
-          heads.map((item) => [item.key, item.revision]),
-        );
-        await globalThis.FreeCodeDatasetStore.replaceAutomatic(asDocument(refreshed), {
-          upstreamRevisions,
-        });
-        const dataChanged = refreshed.some(
-          (snapshot, index) =>
-            snapshot !== (cachedByKey.get(heads[index].key) || heads[index].snapshot),
-        );
-        if (!dataChanged) return { checked: true, updated: false, reconciled: true };
-        await writeStatus({ lastChecked: start, lastUpdated: now(), error: null });
-        return { checked: true, updated: true };
-      } catch (error) {
-        await writeStatus({
-          lastChecked: start,
-          error: error?.message || "Dataset update failed.",
-        });
-        return { checked: true, updated: false, error: error?.message || "Dataset update failed." };
-      }
-    })().finally(() => {
-      running = undefined;
+    // Only the packaged bank decides which sources to check. Imports stay local.
+    const snapshots = await globalThis.FreeCodeBundledDataset.snapshots({updatesOnly:true});
+    const cached = await globalThis.FreeCodeDatasetStore.readAutomaticSources();
+    const byKey = new Map((cached.snapshots || []).map(item => [sourceKey(item), item]));
+    const checks = await Promise.all(snapshots.map(async snapshot => {
+      const key = sourceKey(snapshot);
+      const baseline = byKey.get(key) || snapshot;
+      const revision = revisionOf(await upstream.head(snapshot));
+      // The last checked head may be newer than the data (e.g. a README edit).
+      const previous = cached.revisions?.[key] || sourceRevision(baseline) || sourceRevision(snapshot);
+      return {key, baseline, revision, changed:revision !== previous};
+    }));
+    if (checks.some(item => !item.revision))
+      throw new Error("An approved source did not provide a revision.");
+    if (checks.some(item => !item.key))
+      throw new Error("An approved source has no stable identifier.");
+
+    const keys = new Set(checks.map(item => item.key));
+    const reconcile = byKey.size > 0 &&
+      (byKey.size !== keys.size || checks.some(item => !byKey.has(item.key)));
+    if (!reconcile && !checks.some(item => item.changed)) return {updated:false};
+
+    // Prepare all snapshots before replacing the automatic bank in one transaction.
+    // The user can turn updates off during a download.
+    const refreshed = [];
+    let dataChanged = false;
+    for (const {baseline, revision, changed} of checks) {
+      if (changed && (await settings()).frequency === "off")
+        return {updated:false, cancelled:true};
+      const next = changed ? await upstream.refresh(baseline, revision) : baseline;
+      refreshed.push(next);
+      if (next !== baseline) dataChanged = true;
+    }
+    if ((await settings()).frequency === "off") return {updated:false, cancelled:true};
+    const document = globalThis.FreeCodeDatasetCollection.asDocument(refreshed);
+    await globalThis.FreeCodeDatasetStore.replaceAutomatic(document, {
+      upstreamRevisions:Object.fromEntries(checks.map(item => [item.key, item.revision])),
     });
+    return dataChanged ? {updated:true} : {updated:false, reconciled:true};
+  }
+
+  async function checkForUpdates({force = false, scheduled = false} = {}) {
+    const start = now();
+    const {frequency, status} = await settings();
+    if (frequency === "off" || (!force && !isDue(status, frequency, start, scheduled)))
+      return {checked:false};
+    // Record the attempt before network I/O so cold starts cannot cause retry storms.
+    await writeStatus({lastChecked:start});
+    try {
+      const result = await refreshBank();
+      if (result.updated) await writeStatus({lastChecked:start, lastUpdated:now()});
+      return {checked:true, ...result};
+    } catch (error) {
+      const message = error?.message || "Dataset update failed.";
+      await writeStatus({lastChecked:start, error:message});
+      return {checked:true, updated:false, error:message};
+    }
+  }
+
+  function updateIfDue(options) {
+    running ??= checkForUpdates(options).finally(() => { running = undefined; });
     return running;
   }
   async function start() {

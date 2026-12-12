@@ -3,8 +3,16 @@
   "use strict";
   const MAX_BYTES=20*1024*1024, MAX_PROBLEMS=50000, MAX_COMPANIES_PER_PROBLEM=500,
     MAX_FIGURES=250000;
-  const WINDOWS=new Set(["30d","90d","180d","365d","olderThan180d","all"]);
-  const RECENCY_WINDOWS=["30d","90d","180d","365d","olderThan180d"];
+  // In display order. A null frequency still means the company was listed.
+  const WINDOWS={
+    "30d":{label:"Last 30 days",days:30},
+    "90d":{label:"Last 3 months",days:90},
+    "180d":{label:"Last 6 months",days:180},
+    "365d":{label:"Last year",days:365},
+    olderThan180d:{label:"Older than 6 months"},
+    all:{label:"All time"}
+  };
+  const windowOrder=Object.keys(WINDOWS);
   const UNITS=new Set(["percent","score","count","unreported"]);
   const RESERVED=new Set(["__proto__","prototype","constructor"]);
   const plain=value=>value!==null && typeof value==="object" && !Array.isArray(value) &&
@@ -27,10 +35,14 @@
     if(parsed.protocol!=="https:" || parsed.username || parsed.password || parsed.hash)fail("source.url must be a clean HTTPS URL");
     return parsed.href;
   };
+  function validDate(value) {
+    if(typeof value!=="string")return false;
+    const parsed=new Date(value+"T00:00:00Z");
+    return Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0,10)===value;
+  }
   const date=value=>{
     if(typeof value!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(value))fail("source.updated must be YYYY-MM-DD");
-    const parsed=new Date(value+"T00:00:00Z");
-    if(Number.isNaN(parsed.valueOf()) || parsed.toISOString().slice(0,10)!==value)fail("source.updated is not a calendar date");
+    if(!validDate(value))fail("source.updated is not a calendar date");
     return value;
   };
   function figure(value,unit,path) {
@@ -75,7 +87,7 @@
         if(!plain(windows))fail("windows for "+company+" must be an object");
         const output=Object.create(null);
         for(const [window,value] of Object.entries(windows)) {
-          if(!WINDOWS.has(window) || RESERVED.has(window))fail("unsupported time window "+window);
+          if(!Object.hasOwn(WINDOWS,window))fail("unsupported time window "+window);
           figures++;
           if(figures>MAX_FIGURES)fail("too many frequency figures");
           output[window]=figure(value,source.frequencyUnit,slug+"/"+company+"/"+window);
@@ -88,17 +100,6 @@
     }
     return {source,problems};
   }
-  // A window's presence means the company is listed for that period. Its
-  // figure may be null when a source did not publish a numeric frequency.
-  const daysByWindow={"30d":30,"90d":90,"180d":180,"365d":365};
-  const labelsByWindow={
-    "30d":"Last 30 days",
-    "90d":"Last 3 months",
-    "180d":"Last 6 months",
-    "365d":"Last year",
-    olderThan180d:"Older than 6 months",
-    all:"All time"
-  };
   function observedAt(updated) {
     if(typeof updated!=="string")return null;
     const month=updated.match(/^(\d{4})-(\d{2})$/);
@@ -111,34 +112,27 @@
     const parsed=Date.parse(updated+"T00:00:00Z");
     return Number.isFinite(parsed) ? parsed : null;
   }
-  function recency(windows,updated) {
-    if(!plain(windows))return 0;
-    const observed=observedAt(updated);
-    for(const window of RECENCY_WINDOWS) {
-      if(!Object.hasOwn(windows,window))continue;
-      if(window==="olderThan180d")return 1;
-      // With no source date, retain the requested window ordering. Any dated
-      // bound outweighs the older/unknown sentinels below.
-      return observed===null ? RECENCY_WINDOWS.length-RECENCY_WINDOWS.indexOf(window) :
-        observed-daysByWindow[window]*24*60*60*1000;
-    }
-    // An older-than-180-day listing is less recent than every bounded window,
-    // while an all-time-only or unknown listing remains visible at the end.
-    return 0;
+  function firstWindow(windows) {
+    return plain(windows) ? windowOrder.find(key=>Object.hasOwn(windows,key)) : undefined;
   }
-  // The source only describes the window in which it listed a problem. Keep
-  // that wording intact and pair it with the source snapshot date. This must
-  // never infer a more precise period, such as "last week", from a 30-day row.
+  function windowForAge(days) {
+    if(days<0)return null;
+    return windowOrder.find(key=>WINDOWS[key].days>=days) || "olderThan180d";
+  }
+  function recency(windows,updated) {
+    const window=firstWindow(windows);
+    if(!window || window==="all")return 0;
+    if(window==="olderThan180d")return 1;
+    // Without a date, rank by window alone. With a date, compare the lower
+    // bounds of the reporting windows across snapshots.
+    const observed=observedAt(updated);
+    return observed===null ? windowOrder.length-1-windowOrder.indexOf(window)
+      : observed-WINDOWS[window].days*86400000;
+  }
   function recencyInfo(windows,updated) {
-    if(!plain(windows))return {window:"unknown",label:"Time period unavailable",updated:null};
-    for(const window of [...RECENCY_WINDOWS,"all"]) {
-      if(Object.hasOwn(windows,window))return {
-        window,
-        label:labelsByWindow[window],
-        updated:observedAt(updated)===null ? null : updated
-      };
-    }
-    return {window:"unknown",label:"Time period unavailable",updated:null};
+    const window=firstWindow(windows);
+    if(!window)return {window:"unknown",label:"Time period unavailable",updated:null};
+    return {window,label:WINDOWS[window].label,updated:observedAt(updated)===null ? null : updated};
   }
   function sourceCandidates(data) {
     const candidates=[];
@@ -158,8 +152,8 @@
   function companyRecencyInfo(data,name) {
     const windows=data?.companies?.[name];
     const stored=data?.recencyInfo?.[name];
-    if(stored && Object.hasOwn(labelsByWindow,stored.window) && (stored.updated===null || observedAt(stored.updated)!==null))
-      return {window:stored.window,label:labelsByWindow[stored.window],updated:stored.updated || null};
+    if(stored && Object.hasOwn(WINDOWS,stored.window) && (stored.updated===null || observedAt(stored.updated)!==null))
+      return {window:stored.window,label:WINDOWS[stored.window].label,updated:stored.updated || null};
     const base=recencyInfo(windows,null);
     const candidates=sourceCandidates(data);
     if(candidates.length===1)return {...base,updated:candidates[0].updated};
@@ -185,7 +179,7 @@
       groups.get(window).companies.push({name,updated});
     }
     const result=[];
-    for(const window of [...RECENCY_WINDOWS,"all","unknown"]) {
+    for(const window of [...windowOrder,"unknown"]) {
       const group=groups.get(window);
       if(!group)continue;
       group.companies.sort((a,b)=>(b.updated || "").localeCompare(a.updated || "") || a.name.localeCompare(b.name,"en-US"));
@@ -193,5 +187,5 @@
     }
     return result;
   }
-  globalThis.FreeCodeDatasetFormat={validate,recency,recencyInfo,companyRecencyInfo,rankCompanies,groupCompanies};
+  globalThis.FreeCodeDatasetFormat={validate,validDate,windowForAge,recency,recencyInfo,companyRecencyInfo,rankCompanies,groupCompanies};
 })();

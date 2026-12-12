@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "freeCode",
-  "version": "2.0.6",
+  "version": "2.1.0",
   "description": "See sourced interview reports for your current problem and get contextual editor completions.",
   "icons": {
     "48": "icons/48.png",
@@ -17,7 +17,6 @@
     "https://leetcode.com/*",
     "https://www.leetcode.com/*",
     "https://api.github.com/*",
-    "https://codeload.github.com/*",
     "https://api.mwmbl.org/*",
     "https://api.pullpush.io/*"
   ],
@@ -26,7 +25,6 @@
       "evidence/reports.js",
       "evidence/catalog.js",
       "evidence/classifier.js",
-      "evidence/web-index.js",
       "evidence/search.js",
       "evidence/dataset-format.js",
       "evidence/dataset-collection.js",
@@ -34,8 +32,7 @@
       "evidence/bundled-dataset.js",
       "evidence/upstream-data.js",
       "evidence/dataset-updater.js",
-      "evidence/background.js",
-      "action.js"
+      "evidence/background.js"
     ]
   },
   "content_scripts": [
@@ -66,7 +63,7 @@
         "evidence/catalog.js",
         "evidence/classifier.js",
         "evidence/dataset-format.js",
-      "setting-sync.js",
+        "setting-sync.js",
         "evidence/ui.js",
         "panel.js"
       ],
@@ -77,7 +74,6 @@
     {
       "resources": [
         "desk.css",
-        "evidence/queue-index.json",
         "icons/bulb-on.svg",
         "icons/bulb-off.svg"
       ],

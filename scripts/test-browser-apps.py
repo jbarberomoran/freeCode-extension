@@ -13,7 +13,7 @@ from zipfile import ZipFile
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("vs", type=Path, help="Local min/vs directory from monaco-editor 0.52.2")
+parser.add_argument("vs", type=Path, help="Local min/vs directory from the locked monaco-editor test package")
 parser.add_argument("--dist", type=Path, help="Directory containing the matching browser ZIPs")
 parser.add_argument("--extra-cases", type=Path, help="Additional local fixtures using the same case format")
 args = parser.parse_args()

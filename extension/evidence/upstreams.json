@@ -4,20 +4,23 @@
     "reviewed": "2b71796266751b4736a7ef180efb6847879166ee",
     "date": "2026-10-20",
     "unit": "score",
-    "origin": "LeetCode company tags. Date is the CSV revision. Source column: Frequency."
+    "origin": "LeetCode company tags. Date is the CSV revision. Source column: Frequency.",
+    "tarSha256": "f73d5d09f3a7532fefea3e098a2a9099851ac3305cd4aeb7075439b4b2fdbd6e"
   },
   {
     "repository": "snehasishroy/leetcode-companywise-interview-questions",
     "reviewed": "e095c259cfd036e3ddb6886e84d7075c2faac477",
     "date": "2026-07-12",
     "unit": "percent",
-    "origin": "LeetCode company tags. Snapshot described as July 12. Source column: Frequency %."
+    "origin": "LeetCode company tags. Snapshot described as July 12. Source column: Frequency %.",
+    "tarSha256": "36f1eed863a47ef15671a2542ad8874e629e0d67de93dfab6f50156009d92a64"
   },
   {
     "repository": "Kdmeenaa/leetcode-company-wise-problems",
     "reviewed": "27d1159b396ed3ec4e778cf529782e48bbd60206",
     "date": "2026-08-27",
     "unit": "score",
-    "origin": "LeetCode company tags. Date is the CSV revision. Source column: Frequency."
+    "origin": "LeetCode company tags. Date is the CSV revision. Source column: Frequency.",
+    "tarSha256": "a12cb82ae646d37dc1362f1c8a19007fdec8591c3695bc8ada28efa2f79fc182"
   }
 ]

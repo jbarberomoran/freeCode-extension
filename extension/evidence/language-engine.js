@@ -129,26 +129,28 @@
     return known;
   }
   function prefixAt(source){const line=source.slice(source.lastIndexOf("\n")+1),prefix=(word.exec(line)||[""])[0];return {line,prefix,prior:line.slice(0,line.length-prefix.length)};}
-  function itemsFor(prefix,entries){
+  const {mute,inNonCode} = globalThis.FreeCodeParameters;
+  // Inferred locals and built-ins have a different limit and caret convention
+  // from signatures identified by the parameter parsers.
+  function completions(prefix,entries){
     const lower=prefix.toLowerCase();
-    return entries.filter(value=>value.toLowerCase().startsWith(lower)).slice(0,8).map(label=>{
+    const matches=entries.filter(value=>value.toLowerCase().startsWith(lower)).slice(0,8).map(label=>{
       const withCall=/\)$/.test(label),plain=withCall?label.slice(0,label.indexOf("(")):label,insertText=withCall?plain+"()":label;
       return {label:plain,kind:withCall?"method":"field",insertText,cursorOffset:withCall&&!noArgs.has(label)?plain.length+1:insertText.length};
     });
+    return {items:matches.map(item=>item.label),prefix,details:Object.fromEntries(matches.map(item=>[item.label,item]))};
   }
   function genericSuggest(language,source){
-    const group=aliases.get(String(language||"").toLowerCase());if(!group)return {items:[],prefix:"",details:{}};
-    const mode=String(language).toLowerCase();
+    const mode=String(language||"").toLowerCase();
+    const group=aliases.get(mode);
+    if(!group)return mute("");
     const {prefix,prior}=prefixAt(source);
     const keyword = prefix === "if" || prefix === "while" || (control.has(prefix) && !/[.>:]\s*$/.test(prior));
-    if (keyword || globalThis.FreeCodeParameters?.inNonCode(source,mode)) return {items:[],prefix,details:{}};
+    if (keyword || inNonCode(source,mode)) return mute(prefix);
     const parameterAnswer=globalThis.FreeCodeTypedParameters?.suggest(mode,source) ??
       globalThis.FreeCodeDocumentedParameters?.suggest(mode,source);
     if(parameterAnswer)return parameterAnswer;
-    if(group==="sql"){
-      if(prefix.length<2)return {items:[],prefix,details:{}};
-      const entries=itemsFor(prefix,sqlWords);return {items:entries.map(item=>item.label),prefix,details:Object.fromEntries(entries.map(item=>[item.label,item]))};
-    }
+    if(group==="sql")return prefix.length<2 ? mute(prefix) : completions(prefix,sqlWords);
     // Limit the fallback for inferred locals to the most recent algorithm body.
     // Earlier helper parameters must not reappear via the older declaration scan.
     const headers={
@@ -162,40 +164,23 @@
       for (const header of source.matchAll(headers[group])) localSource=source.slice(header.index);
     }
     const known=declarations(localSource,group);
-    if(group==="bash"&&!/[.>:]\s*$/.test(prior)&&prefix.length>1){
-      const entries=itemsFor(prefix,bashWords);return {items:entries.map(item=>item.label),prefix,details:Object.fromEntries(entries.map(item=>[item.label,item]))};
+    const standalone=prefix.length>1 && !/[.>:]\s*$/.test(prior);
+    if(standalone) {
+      if(group==="bash")return completions(prefix,bashWords);
+      if(group==="c")return completions(prefix,cWords);
+      if(group==="css")return completions(prefix,cssProperties);
+      if(group==="php" && known.size)
+        return completions(prefix,["count()","array_push()","array_pop()","array_key_exists()","in_array()","sort()"]);
+      if(group==="go" && known.size)return completions(prefix,["append()","delete()","len()","cap()"]);
     }
-    if(group==="c"&&!/[.>:]\s*$/.test(prior)&&prefix.length>1){
-      const entries=itemsFor(prefix,cWords);return {items:entries.map(item=>item.label),prefix,details:Object.fromEntries(entries.map(item=>[item.label,item]))};
-    }
-    if(group==="racket"&&/\([^()\s]*$/.test(prior+prefix)){
-      const entries=itemsFor(prefix,racketWords);return {items:entries.map(item=>item.label),prefix,details:Object.fromEntries(entries.map(item=>[item.label,item]))};
-    }
-    if(group==="html"&&/<[A-Za-z-]*$/.test(prior+prefix)){
-      const entries=itemsFor(prefix,htmlTags);return {items:entries.map(item=>item.label),prefix,details:Object.fromEntries(entries.map(item=>[item.label,item]))};
-    }
-    if(group==="css"&&prefix.length>1&&!/[.>:]\s*$/.test(prior)){
-      const entries=itemsFor(prefix,cssProperties);return {items:entries.map(item=>item.label),prefix,details:Object.fromEntries(entries.map(item=>[item.label,item]))};
-    }
-    if(group==="php"&&!/[.>:]\s*$/.test(prior)&&prefix.length>1&&known.size){
-      const entries=itemsFor(prefix,["count()","array_push()","array_pop()","array_key_exists()","in_array()","sort()"]);
-      return {items:entries.map(item=>item.label),prefix,details:Object.fromEntries(entries.map(item=>[item.label,item]))};
-    }
-    if(group==="erlang"&&/lists\s*:\s*$/.test(prior)){
-      const entries=itemsFor(prefix,signatures.erlangList);return {items:entries.map(item=>item.label),prefix,details:Object.fromEntries(entries.map(item=>[item.label,item]))};
-    }
-    if(group==="elixir"&&/Enum\s*\.\s*$/.test(prior)){
-      const entries=itemsFor(prefix,signatures.elixirEnum);return {items:entries.map(item=>item.label),prefix,details:Object.fromEntries(entries.map(item=>[item.label,item]))};
-    }
-    if(group==="go"&&!/[.>:]\s*$/.test(prior)&&prefix.length>1&&known.size){
-      const entries=itemsFor(prefix,["append()","delete()","len()","cap()"]);
-      return {items:entries.map(item=>item.label),prefix,details:Object.fromEntries(entries.map(item=>[item.label,item]))};
-    }
+    if(group==="racket" && /\([^()\s]*$/.test(prior+prefix))return completions(prefix,racketWords);
+    if(group==="html" && /<[A-Za-z-]*$/.test(prior+prefix))return completions(prefix,htmlTags);
+    if(group==="erlang" && /lists\s*:\s*$/.test(prior))return completions(prefix,signatures.erlangList);
+    if(group==="elixir" && /Enum\s*\.\s*$/.test(prior))return completions(prefix,signatures.elixirEnum);
     const receiver=/\$?([A-Za-z_]\w*)\s*(?:\.|->|::)\s*$/.exec(prior);
-    if(!receiver||prefix.length<1)return {items:[],prefix,details:{}};
+    if(!receiver||!prefix)return mute(prefix);
     const key=family(group,known.get(receiver[1]));
-    const entries=key?itemsFor(prefix,signatures[key]||[]):[];
-    return {items:entries.map(item=>item.label),prefix,details:Object.fromEntries(entries.map(item=>[item.label,item]))};
+    return key ? completions(prefix,signatures[key] || []) : mute(prefix);
   }
   globalThis.freeCodeLanguage={supports:language=>aliases.has(String(language||"").toLowerCase()),suggest:genericSuggest,languageIds:[...aliases.keys()]};
 })();

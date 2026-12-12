@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-REGISTRY = ROOT / "datasets/upstreams.json"
+REGISTRY = ROOT / "extension/evidence/upstreams.json"
 
 
 def convert(checkout, output):
@@ -29,7 +29,7 @@ def convert(checkout, output):
                     "--source-name", source, "--source-url", "https://github.com/" + source + "/tree/" + revision,
                     "--updated", reviewed["date"], "--origin", reviewed["origin"],
                     "--frequency-unit", reviewed["unit"],
-                    "--license", "Private local copy. No dataset redistribution license identified."], check=True)
+                    "--license", "No dataset redistribution license identified."], check=True)
 
 
 if __name__ == "__main__":

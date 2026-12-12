@@ -82,5 +82,16 @@ function fixture(initial={}) {
   burst.writes[1].gate.reject(new Error("write failed"));
   await assert.rejects(second,/write failed/);
   assert.equal(last.value,true,"a failed write and read recover the most recently acknowledged write in a burst");
+  const disposed=fixture(), stale=deferred(), history=[];
+  disposed.api.storage.local.get=()=>stale.promise;
+  const mounted=disposed.create({api:disposed.api,key:"auto",defaultValue:false,normalize:Boolean,
+    write:async()=>{},apply:value=>history.push(value)});
+  const loading=mounted.load();
+  mounted.dispose();
+  stale.resolve({auto:true});
+  await loading;
+  disposed.emit({auto:true});
+  await tick();
+  assert.deepEqual(history,[false],"A completed read or a storage event cannot repaint a disposed panel");
   console.log("Optimistic setting writes preserve the final rapid choice, restore saved values, and recover after failures.");
 })().catch(error=>{console.error(error);process.exitCode=1;});

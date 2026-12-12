@@ -7,23 +7,29 @@ in one window CSV. A **company--slug pair** is the distinct `(company
 directory name in lowercase, URL-derived LeetCode slug)` across all windows; it is **not** a
 distinct interview report.
 
-## Executive decision
+## Current packaging decision
 
-Public release packages exclude the three company-frequency datasets reviewed here. Personal installations can combine all three pinned snapshots through the [local preparation command](DATASET-IMPORT.md). Overlapping entries count as one listing. The three
-requested candidates have no explicit data licence; at least one upstream
-explicitly documents Selenium collection from LeetCode Premium, and the others
-either have the same five-window layout or are transparent derivatives. The
-MIT licences on a few applications govern their code, not third-party input data with separate rights. See [GitHub’s licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository). LeetCode's [Terms of Service](https://leetcode.com/terms/)
-also prohibit crawling/scraping/spidering and reserve rights in its content.
+This review was completed on December 6, 2026. At that time, public packages excluded the three company-frequency datasets below because the audit could not identify explicit redistribution terms. That historical finding remains documented in this file.
 
-Public releases now bundle a [TrueInterview-derived bank](TRUEINTERVIEW.md) under the source’s content license. The following audit concerns the three originally proposed CSV repositories and their derivatives. Local personal builds can use a pinned CSV snapshot. Both types of bank appear in **Internal matches**.
+The current 2.1.0 release candidate bundles the reviewed, pinned snapshots from all four sources after a separate distribution decision by the project. The additional three snapshots remain subject to the team’s ongoing legal review. This document does not assert a licence or permission for them. The original source, revision, date, provenance description and any stated terms remain visible in the extension and [third-party notices](../extension/THIRD_PARTY_NOTICES.txt).
+
+The combined index contains 3,468 problem slugs, 692 company names, and 19,538 distinct company/problem listings at these revisions. It shows 127 companies for Merge Intervals from four sources and 16 companies for Insert Interval from three. Those counts describe the snapshot only. They do not establish independent interview reports, likelihood, or current company practice.
+
+TrueInterview remains separately attributed under the source's CC BY 4.0 content terms. The historical provenance, collection-method, overlap, and Terms of Service observations below remain relevant to how the other three sources should be described. See [GitHub’s licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) and [LeetCode's Terms of Service](https://leetcode.com/terms/).
+
+| Bundled source | Pinned reviewed revision | Source date |
+| --- | --- | --- |
+| TrueInterview | [63d5cfe](https://github.com/kevin-2023-code/Tech-Interview-Questions/tree/63d5cfe7ddd3041708a4cc13c9c814746f7c1b30) | 2026-12-08 |
+| liquidslr | [2b71796](https://github.com/liquidslr/leetcode-company-wise-problems/tree/2b71796266751b4736a7ef180efb6847879166ee) | 2026-10-20 |
+| snehasishroy | [e095c25](https://github.com/snehasishroy/leetcode-companywise-interview-questions/tree/e095c259cfd036e3ddb6886e84d7075c2faac477) | 2026-07-12 |
+| Kdmeenaa | [27d1159](https://github.com/Kdmeenaa/leetcode-company-wise-problems/tree/27d1159b396ed3ec4e778cf529782e48bbd60206) | 2026-08-27 |
 
 ## Audited upstreams
 
 | Repository at audited revision | Data layout and measured coverage | Freshness / maintenance | Licence and provenance | Assessment |
 | --- | --- | --- | --- | --- |
-| [liquidslr/leetcode-company-wise-problems](https://github.com/liquidslr/leetcode-company-wise-problems/tree/2b71796266751b4736a7ef180efb6847879166ee) | 2,350 CSVs, exactly 470 companies x five windows (30d, 3m, 6m, >6m, all); **36,347 raw rows**, **16,922 unique company--slug pairs**, **3,396 unique URL slugs**; 5.88 MB CSV. Columns include difficulty, title, frequency, acceptance, link (and topics in one window). | HEAD and last CSV-changing commit `2b71796266751b4736a7ef180efb6847879166ee`, 2026-10-20 (`Update Problem [Oct 20]`). | No `LICENSE`/`COPYING` in HEAD; GitHub reports no licence. README describes LeetCode company tags but does not document collection rights or sample methodology. | Most recent CSV revision among the requested candidates, but not redistributable as-is and its frequency should remain an unverified tag, not probability. |
-| [snehasishroy/leetcode-companywise-interview-questions](https://github.com/snehasishroy/leetcode-companywise-interview-questions/tree/e095c259cfd036e3ddb6886e84d7075c2faac477) | 1,642 CSVs: 656 company directories; **39,904 raw rows**, **17,826 unique company--slug pairs**, **3,399 unique URL slugs**; 4.35 MB. Window coverage is uneven: all 656, >6m 621, 6m 208, 3m 104, 30d 53. CSV fields are ID, URL, title, difficulty, acceptance %, frequency %. | HEAD `e095c259cfd036e3ddb6886e84d7075c2faac477` (2026-08-16) only updates README. Last CSV-changing commit is [`fba277fc720b81a0e083226bc62139e420d1cefd`](https://github.com/snehasishroy/leetcode-companywise-interview-questions/commit/fba277fc720b81a0e083226bc62139e420d1cefd), 2026-08-16, message “Update problems as of 12 July.” | No licence. The [published README](https://github.com/snehasishroy/leetcode-companywise-interview-questions/blob/e095c259cfd036e3ddb6886e84d7075c2faac477/README.md#L20-L30) says a contributor needs LeetCode Premium, Selenium and username/password; the [published scraper](https://github.com/snehasishroy/leetcode-companywise-interview-questions/blob/e095c259cfd036e3ddb6886e84d7075c2faac477/src/main/java/Scraper.java#L9-L44) imports Selenium, logs into LeetCode and visits its problem set. | This validates the narrower claim: the author documents a Premium/Selenium login-based collection workflow. It is sufficient provenance risk to exclude it from a redistributable source. |
+| [liquidslr/leetcode-company-wise-problems](https://github.com/liquidslr/leetcode-company-wise-problems/tree/2b71796266751b4736a7ef180efb6847879166ee) | 2,350 CSVs, exactly 470 companies x five windows (30d, 3m, 6m, >6m, all); **36,347 raw rows**, **16,922 unique company--slug pairs**, **3,396 unique URL slugs**; 5.88 MB CSV. Columns include difficulty, title, frequency, acceptance, link (and topics in one window). | HEAD and last CSV-changing commit `2b71796266751b4736a7ef180efb6847879166ee`, 2026-10-20 (`Update Problem [Oct 20]`). | No `LICENSE`/`COPYING` in HEAD; GitHub reports no licence. README describes LeetCode company tags but does not document collection rights or sample methodology. | Most recent CSV revision among the requested candidates. Treat its frequency as a reported tag, not probability. |
+| [snehasishroy/leetcode-companywise-interview-questions](https://github.com/snehasishroy/leetcode-companywise-interview-questions/tree/e095c259cfd036e3ddb6886e84d7075c2faac477) | 1,642 CSVs: 656 company directories; **39,904 raw rows**, **17,826 unique company--slug pairs**, **3,399 unique URL slugs**; 4.35 MB. Window coverage is uneven: all 656, >6m 621, 6m 208, 3m 104, 30d 53. CSV fields are ID, URL, title, difficulty, acceptance %, frequency %. | HEAD `e095c259cfd036e3ddb6886e84d7075c2faac477` (2026-08-16) only updates README. Last CSV-changing commit is [`fba277fc720b81a0e083226bc62139e420d1cefd`](https://github.com/snehasishroy/leetcode-companywise-interview-questions/commit/fba277fc720b81a0e083226bc62139e420d1cefd), 2026-08-16, message “Update problems as of 12 July.” | No licence. The [published README](https://github.com/snehasishroy/leetcode-companywise-interview-questions/blob/e095c259cfd036e3ddb6886e84d7075c2faac477/README.md#L20-L30) says a contributor needs LeetCode Premium, Selenium and username/password; the [published scraper](https://github.com/snehasishroy/leetcode-companywise-interview-questions/blob/e095c259cfd036e3ddb6886e84d7075c2faac477/src/main/java/Scraper.java#L9-L44) imports Selenium, logs into LeetCode and visits its problem set. | This validates the narrower claim that the author documents a Premium/Selenium login-based collection workflow. |
 | [Kdmeenaa/leetcode-company-wise-problems](https://github.com/Kdmeenaa/leetcode-company-wise-problems/tree/27d1159b396ed3ec4e778cf529782e48bbd60206) | 2,350 CSVs, 470 companies x the exact same five path/window names as liquidslr; **37,714 raw rows**, **17,340 unique company--slug pairs**, **3,392 unique URL slugs**; 6.10 MB. Same header/layout. | HEAD and last CSV-changing commit `27d1159b396ed3ec4e778cf529782e48bbd60206`, 2026-08-27. | No licence and no collection/methodology documentation. | Not an independent corroboration. Against liquidslr it has 2,350 matching relative CSV paths and 1,105 byte-identical files (47%); remaining files share the schema. Treat as a near-mirror/derivative until author documentation establishes otherwise. |
 
 ### Older / derived candidates
@@ -91,10 +97,10 @@ neither establishes a licensed raw-data provenance:
 
 ## Recommended freeCode design
 
-freeCode now implements one replaceable **local snapshot** contract, rather
-than a set of hypothetical providers. The snapshot is a single JSON document
-with `schemaVersion`, `source`, and `problems`; `source` must contain exactly
-the provenance fields relevant to display and review:
+freeCode now ships a generated four-source local index and supports a
+replaceable **local snapshot** contract for imports. Each source snapshot is a
+single JSON document with `schemaVersion`, `source`, and `problems`; `source`
+must contain exactly the provenance fields relevant to display and review:
 
 ```json
 {
@@ -116,21 +122,23 @@ guess a time cutoff, fetch remotely or scrape. See the project’s
 converter and valid windows (`30d`, `90d`, `180d`, `365d`,
 `olderThan180d`, `all`).
 
-The Company matches panel displays a local snapshot’s exact source label,
-update date, frequency unit and source URL alongside the value, with “reported
-source tag; not interview probability.” Existing public testimonial/source URLs
-stay separate. The weekly GitHub Action checks CSV and license revisions. An explicitly approved, revision-pinned source can also produce a downloadable index. [Maintainer instructions](DEVELOPMENT.md#dataset-integration-and-updates)
+The Internal matches panel groups associations by reporting window and
+snapshot date. Its **?** disclosure lists the source links that contributed to
+the current problem. A company association is a reported source tag, not
+interview probability. Existing public testimonial/source URLs stay separate.
+The weekly GitHub Action checks source revisions. A reviewed, revision-pinned
+source can also produce an importable index. [Maintainer instructions](DEVELOPMENT.md#dataset-integration-and-updates)
 
 ### Delivery and storage choices
 
 | Approach | Tradeoff and decision |
 | --- | --- |
-| Bundle the full dataset | Instant first use, but every install carries the index and every refresh needs a release. A documented redistribution grant would be required. |
+| Bundle the four reviewed snapshots | Instant first use. Each update needs a reviewed build or release, traceable attribution and the project's separate distribution review. |
 | Query GitHub when opening each problem | Requires connectivity and introduces request latency and rate limits. Local lookup covers this use case. |
-| Download periodically and cache | Could keep an approved feed current. Each new revision also needs provenance and permission review. The workflow checks for changes independently of browsing. |
+| Download periodically and cache | TrueInterview can update on the selected schedule. The other three sources stay pinned until a reviewed build or release. The workflow checks for changes independently of browsing. |
 | JSON indexed by slug | Compact, portable import format. Loading a multi-megabyte JSON file on every navigation would repeatedly parse unrelated problems. |
-| IndexedDB | Parse once on import. At runtime retrieve one problem and the snapshot metadata in one transaction. One replaceable snapshot keeps overlapping lineage out of confidence scores. |
-| GitHub Actions | Detect upstream changes weekly using Git file identities. A reviewed, authorized revision can be converted to a validated JSON artifact for manual import. |
+| IndexedDB | Parse once on import. At runtime retrieve one problem and its source metadata in one transaction. Source lineages remain visible and do not increase confidence scores. |
+| GitHub Actions | Detect upstream changes weekly using Git file identities. A reviewed revision can be converted to a validated package input or import artifact. |
 
 ### Data tests before enabling a source
 
@@ -159,5 +167,6 @@ licences, and documented scraper/derivative statements above.
 Unknown: the number of human interview reports behind any percentage, sampling
 window semantics, source-account eligibility, accuracy after capture, and any
 author's right to redistribute the Premium-derived data. Those unknowns rule
-out a meaningful statistical confidence score and a release-ready bulk-data
-integration today.
+out a meaningful statistical confidence score. The current packaging decision
+and its separate legal review do not turn the dataset associations into
+independent interview evidence or change the original source terms.

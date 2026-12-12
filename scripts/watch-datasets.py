@@ -47,7 +47,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true",help="Exit nonzero when a data or license review is due")
     args = parser.parse_args()
-    reviewed = json.loads((ROOT/"datasets/upstreams.json").read_text())
+    reviewed = json.loads((ROOT/"extension/evidence/upstreams.json").read_text())
     bundled = json.loads((ROOT/"datasets/trueinterview-source.json").read_text())
     reviewed.append({"repository": bundled["repository"], "reviewed": bundled["revision"]})
     changed, report = compare(reviewed)

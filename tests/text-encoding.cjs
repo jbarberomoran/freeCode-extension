@@ -2,7 +2,6 @@ const assert=require("node:assert/strict");
 global.browser={runtime:{getURL:path=>"chrome-extension://test/"+path},storage:{local:{get:async()=>({}),set:async()=>{}},onChanged:{addListener(){},removeListener(){}}}};
 require("../extension/evidence/catalog.js");
 require("../extension/evidence/classifier.js");
-require("../extension/evidence/web-index.js");
 require("../extension/evidence/search.js");
 
 const repair=global.FreeCodeText.repair;

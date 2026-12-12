@@ -54,6 +54,33 @@ h2{margin:1px 0 0;font-size:15px;line-height:1.35;font-weight:600;letter-spacing
 .body::-webkit-scrollbar{width:8px}.body::-webkit-scrollbar-thumb{background:var(--desk-line);border:2px solid transparent;border-radius:999px;background-clip:padding-box}
 a{color:var(--desk-accent-strong)}p{margin:6px 0 10px}
 
+/* Company disclosures and recency groups inside the panel. */
+.desk-evidence{color:var(--desk-text);font:inherit;min-width:0}
+.desk-evidence__state{margin:4px 0 8px;color:var(--desk-muted);font-size:12px;line-height:1.45}
+.desk-evidence__card + .desk-evidence__card{border-top:1px solid var(--desk-line)}
+.desk-evidence__company{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:38px;cursor:pointer;font-weight:600;list-style:none;border-radius:4px}
+.desk-evidence__company:hover{background:var(--desk-raised)}
+.desk-evidence__company::-webkit-details-marker{display:none}
+.desk-evidence__company::before{content:"";width:5px;height:5px;border-right:1.5px solid var(--desk-muted);border-bottom:1.5px solid var(--desk-muted);transform:rotate(-45deg)}
+details[open]>.desk-evidence__company::before{transform:rotate(45deg)}
+.desk-evidence__company:focus-visible{outline:2px solid var(--desk-focus);outline-offset:1px;border-radius:3px}
+.desk-evidence__company>span:first-child,.desk-evidence__sources a{overflow-wrap:anywhere}
+.desk-evidence__sources{list-style:none;margin:0;padding:0 0 8px 16px}
+.desk-evidence__sources li{padding:5px 0}
+.desk-evidence__sources a{font-size:13px;text-decoration:underline;text-underline-offset:2px}
+.desk-evidence__sources small{display:block;color:var(--desk-muted);font-size:11px;overflow-wrap:anywhere}
+.desk-evidence__level{flex:none;font-size:11px;font-weight:600;border:1px solid currentColor;border-radius:999px;padding:1px 6px;line-height:1.35}
+.desk-evidence__level.high{color:var(--desk-high)}.desk-evidence__level.moderate{color:var(--desk-moderate)}.desk-evidence__level.low{color:var(--desk-low)}
+.recency-group h3{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;margin:0;padding:7px 0 2px;font-size:12px;font-weight:600}
+.recency-group+.recency-group{margin-top:6px;border-top:1px solid var(--desk-line)}
+.recency-group small{font-size:11px;color:var(--desk-muted);font-weight:400}
+.desk-evidence__matches{list-style:none;margin:0;padding:0}
+.desk-evidence__matches li{padding:9px 0;font-weight:600;overflow-wrap:anywhere}
+.desk-evidence__matches li:has(small){display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.desk-evidence__matches li small{flex:none}
+.desk-evidence__matches li+li{border-top:1px solid var(--desk-line)}
+@media (max-width:480px){.desk-evidence__company{align-items:center}.desk-evidence__level{white-space:nowrap}}
+
 .match-bar{position:sticky;top:-10px;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--desk-surface);padding:3px 0 6px;border-bottom:1px solid var(--desk-line)}
 .match-tabs{display:flex;gap:3px}
 .match-tabs button,.match-help{background:transparent;border:0;color:var(--desk-muted)}
