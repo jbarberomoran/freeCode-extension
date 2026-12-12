@@ -94,9 +94,12 @@ def verify(folder, ref):
         if provenance['distribution'] == 'production-notarized':
             allowed.update(base + name for base in (HOST, EXTENSION) for name in ('CodeResources', 'embedded.provisionprofile'))
         require(not (native_files - allowed), 'Unexpected native files: ' + str(native_files - allowed))
+        builds = set()
         for base, identifier in ((HOST, 'com.interviewdesk.practice'),(EXTENSION, 'com.interviewdesk.practice.Extension')):
             info = plistlib.loads(bundle.read(base+'Info.plist'))
             require(info['CFBundleIdentifier'] == identifier and info['CFBundleShortVersionString'] == version, 'Wrong native bundle')
+            builds.add(info['CFBundleVersion'])
+        require(len(builds) == 1, 'The Safari app and extension must share a build number')
     print('Verified exact public browser resources, packaged attribution, native versions and all ZIP digests at '+commit)
 
 

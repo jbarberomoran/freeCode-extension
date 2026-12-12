@@ -18,6 +18,11 @@ for (const key of ["action", "browser_action", "page_action"]) {
 }
 const read = name => fs.readFileSync(path.join(root, name), "utf8");
 const project = read("safari/freeCode/freeCode.xcodeproj/project.xcproj");
+const settings = key => new Set([...project.matchAll(new RegExp('"'+key+'":\\s*"([^"]+)"','g'))].map(match=>match[1]));
+assert.deepEqual(settings("MARKETING_VERSION"),new Set([manifest.version]),"Safari and the web manifest must agree");
+assert.equal(settings("CURRENT_PROJECT_VERSION").size,1,"Both Safari targets must share a build number");
+assert.deepEqual(settings("ENABLE_APP_SANDBOX"),new Set(["YES"]));
+assert.deepEqual(settings("ENABLE_HARDENED_RUNTIME"),new Set(["YES"]));
 const ids = [...project.matchAll(/"PRODUCT_BUNDLE_IDENTIFIER":\s*"([^"]+)"/g)].map(match=>match[1]);
 assert.deepEqual(ids, ["com.interviewdesk.practice", "com.interviewdesk.practice.Extension"]);
 assert(!read("safari/freeCode/freeCode Extension/Info.plist").includes("SFSafariToolbarItem"));
