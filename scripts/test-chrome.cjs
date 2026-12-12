@@ -259,6 +259,7 @@ async function runProbe(page, script, {ready="nativeInserted", timeout=20_000, i
     await tab.locator("#freecode-view-internal li").filter({hasText:"Thirty A"}).waitFor({state:"attached"});
     await manager.getByRole("button",{name:"Remove dataset"}).click();
     await tab.getByText("Thirty A",{exact:true}).waitFor({state:"detached"});
+    if (process.argv[4]) await require("../tests/chrome/updates.cjs")(browser,manager);
     await tab.locator("#freecode-view-internal li").filter({hasText:"Automatic"}).waitFor();
     assert.deepEqual(await manager.evaluate(async()=>{
       const saved=await FreeCodeDatasetStore.readAutomaticSources();
