@@ -284,6 +284,7 @@ async function runProbe(page, script, {ready="nativeInserted", timeout=20_000, i
       await webSearchToggle.click();
       await checkPreferences(false,true);
       await require("../tests/chrome/navigation.cjs")(browser,tab,providerResponses);
+      await require("../tests/chrome/hidden-navigation.cjs")(tab);
     }
   } finally {
     await browser.close();

@@ -177,6 +177,15 @@
       else if(pane.matches(":popover-open"))pane.hidePopover();
       if(focus)(value?close:bulb).focus({preventScroll:true});
     }
+    // Older browsers may have missed an in-page transition while hidden.
+    // Never act on a link or search belonging to the previous problem.
+    root.addEventListener("click",event=>{
+      if(slugForLocation()===slug)return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if(event.composedPath().includes(bulb))keepOpen=true;
+      sync();
+    },{capture:true,signal});
     bulb.onclick=event=>open(!keepOpen,true,event.detail===0);
     close.onblur=()=>close.removeAttribute("data-keyboard-entry");
     close.onclick=()=>open(false);
@@ -202,12 +211,17 @@
       host.remove();
     }};
   }
+  function slugForLocation() {
+    return location.pathname.match(/^\/(?:contest\/[\w-]+\/)?problems\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/|$)/)?.[1] || "";
+  }
   function sync() {
-    const slug=location.pathname.match(/^\/(?:contest\/[\w-]+\/)?problems\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/|$)/)?.[1] || "";
+    const slug=slugForLocation();
     if(slug===route){session?.place();return;}
     session?.dispose();session=null;route=slug;
     if(slug)session=mount(slug);else keepOpen=false;
   }
   sync();window.addEventListener("popstate",sync);window.addEventListener("pageshow",sync);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync();});
+  window.navigation?.addEventListener("currententrychange",sync);
   setInterval(()=>{if(!document.hidden)sync();},600);
 })();
