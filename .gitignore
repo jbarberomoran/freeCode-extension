@@ -1,6 +1,7 @@
 dist/
 dist-dev/
 .build/
+ci/browser-tests/node_modules/
 __pycache__/
 .DS_Store
 xcuserdata/

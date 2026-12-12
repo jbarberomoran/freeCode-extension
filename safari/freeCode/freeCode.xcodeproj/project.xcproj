@@ -64,7 +64,6 @@
           "children": [
             { "path": "../../../extension/THIRD_PARTY_NOTICES.txt", "target-membership": [ "freeCode Extension/resources" ] },
             { "path": "../../../extension/LICENSE", "target-membership": [ "freeCode Extension/resources" ] },
-            { "path": "../../../extension/action.js", "target-membership": [ "freeCode Extension/resources" ] },
             { "path": "../../../extension/evidence", "target-membership": [ "freeCode Extension/resources" ] },
             { "path": "../../../extension/desk.css", "target-membership": [ "freeCode Extension/resources" ] },
             { "path": "../../../extension/setting-sync.js", "target-membership": [ "freeCode Extension/resources" ] },

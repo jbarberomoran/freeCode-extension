@@ -34,8 +34,7 @@
       "evidence/bundled-dataset.js",
       "evidence/upstream-data.js",
       "evidence/dataset-updater.js",
-      "evidence/background.js",
-      "action.js"
+      "evidence/background.js"
     ]
   },
   "content_scripts": [
@@ -66,7 +65,7 @@
         "evidence/catalog.js",
         "evidence/classifier.js",
         "evidence/dataset-format.js",
-      "setting-sync.js",
+        "setting-sync.js",
         "evidence/ui.js",
         "panel.js"
       ],

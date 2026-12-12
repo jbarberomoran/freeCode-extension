@@ -39,7 +39,8 @@ context.importScripts = (...scripts) => {
   }
 };
 vm.runInContext(fs.readFileSync(path.join(root, "service-worker.js"), "utf8"), context, {filename: "service-worker.js"});
-assert.deepEqual(imports.filter(file=>shared.background.scripts.includes(file)),shared.background.scripts);
+assert.deepEqual(imports,shared.background.scripts);
+assert.equal(listeners.length,1,"All three messages use the same sender check");
 
 const sender = {id:"test",url:"https://leetcode.com/problems/daily-temperatures/"};
 function message(request,origin=sender) {
@@ -49,8 +50,6 @@ function message(request,origin=sender) {
     for (const listener of listeners) {
       const result = listener(request, origin, reply);
       assert(result===undefined || result===true, "Older Chrome versions require an explicit async response channel");
-      if (result && typeof result.then === "function") result.then(reply, reject);
-      else if (result !== true && result !== undefined) reply(result);
     }
     setTimeout(() => { if (!settled) reject(new Error("no runtime reply")); }, 500);
   });
