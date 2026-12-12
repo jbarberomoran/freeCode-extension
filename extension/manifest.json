@@ -26,7 +26,6 @@
       "evidence/reports.js",
       "evidence/catalog.js",
       "evidence/classifier.js",
-      "evidence/web-index.js",
       "evidence/search.js",
       "evidence/dataset-format.js",
       "evidence/dataset-collection.js",

@@ -6,7 +6,7 @@ global.browser = {runtime:{id:"freecode-test",getURL:path=>"extension://freecode
   const names=Array.isArray(keys)?keys:[keys];return Object.fromEntries(names.map(key=>[key,stored[key]]));
 },async set(entries){Object.assign(stored,entries);}}}};
 function load(file) { require("../extension/evidence/" + file); }
-load("reports.js"); load("catalog.js"); load("classifier.js"); load("web-index.js"); load("search.js");
+load("reports.js"); load("catalog.js"); load("classifier.js"); load("search.js");
 load("dataset-format.js"); load("dataset-collection.js"); load("bundled-dataset.js");
 let imported=null;
 let automatic=null;
