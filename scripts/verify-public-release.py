@@ -71,6 +71,8 @@ def verify(folder, ref):
     require({p.name for p in folder.glob('*.zip')} == set(names.values()), 'Expected exactly three browser ZIPs')
     hashes = {name: hashlib.sha256((folder / name).read_bytes()).hexdigest() for name in names.values()}
     provenance = json.loads((folder/'provenance.json').read_bytes())
+    require(provenance.get('distribution') in ('developer-unnotarized','production-notarized'),
+            'Personal or unrecognized distributions cannot be submitted as public releases')
     require(provenance['sourceCommit'] == commit and provenance['version'] == version, 'Wrong release revision or version')
     require(sorted((a['name'], a['sha256']) for a in provenance['assets']) == sorted(hashes.items()), 'Incorrect provenance checksums')
     require(sorted((folder/'SHA256SUMS').read_text().splitlines()) == sorted(value+'  '+name for name,value in hashes.items()), 'Incorrect SHA256SUMS')

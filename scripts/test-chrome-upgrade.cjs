@@ -5,7 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const {chromium} = require(path.resolve(process.argv[4]));
 
-async function inspectInstall(directory, profile, expectedVersion, previousId, expectedPinned) {
+async function inspectInstall(directory, profile, expectedVersion, previousId, expectedPinned, hasBank) {
   const browser = await chromium.launchPersistentContext(profile, {
     executablePath: chromium.executablePath(),
     headless: true,
@@ -31,10 +31,22 @@ async function inspectInstall(directory, profile, expectedVersion, previousId, e
     assert.equal(state.version, expectedVersion);
     if (previousId) {
       assert.equal(id, previousId, "Chrome must recognize the existing installation");
-      assert.equal(await tab.evaluate(async () =>
-        (await chrome.storage.local.get("jbcodeCppEnabled")).jbcodeCppEnabled), false);
+      const settings=await tab.evaluate(()=>chrome.storage.local.get(["jbcodeCppEnabled","freecodeDatasetUpdateFrequency"]));
+      assert.equal(settings.jbcodeCppEnabled,false);
+      assert.equal(settings.freecodeDatasetUpdateFrequency,"off");
+      if(hasBank) {
+        const row=await tab.evaluate(()=>FreeCodeDatasetStore.read("two-sum"));
+        assert.equal(row.metadata.source.name,"Upgrade fixture");
+        assert.deepEqual(row.companies,{Example:{all:0}});
+        assert(!row.metadata.supplemental,"An existing private override must keep replacing the built-in results");
+      }
     } else {
-      await tab.evaluate(() => chrome.storage.local.set({jbcodeCppEnabled: false}));
+      await tab.evaluate(() => chrome.storage.local.set({jbcodeCppEnabled:false,freecodeDatasetUpdateFrequency:"off"}));
+      if(hasBank)await tab.evaluate(()=>FreeCodeDatasetStore.replace({
+        schemaVersion:1,source:{name:"Upgrade fixture",url:"https://example.test/snapshot",
+          origin:"Synthetic",license:"Fixture",updated:"2026-01-15",frequencyUnit:"score"},
+        problems:{"two-sum":{Example:{all:0}}}
+      }));
     }
     console.log("Verified installed extension", expectedVersion, id);
   } finally {
@@ -50,6 +62,7 @@ async function run(previous, candidate, pinned) {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "freecode-upgrade-"));
   const installed = path.join(scratch, "installed");
   const profile = path.join(scratch, "profile");
+  const hasBank=fs.existsSync(path.join(previous,"evidence/dataset-store.js"));
   try {
     assert(!fs.existsSync(profile));
     let previousId;
@@ -58,7 +71,7 @@ async function run(previous, candidate, pinned) {
       fs.cpSync(source, installed, {recursive: true});
       const {version} = JSON.parse(fs.readFileSync(path.join(installed, "manifest.json"), "utf8"));
       versions.push(version);
-      previousId = await inspectInstall(installed, profile, version, previousId, Boolean(previousId && pinned));
+      previousId = await inspectInstall(installed, profile, version, previousId, Boolean(previousId && pinned),hasBank);
       if (source === previous && pinned) {
         // Seed the user-selected toolbar state while the disposable browser is closed.
         const filename = path.join(profile, "Default", "Preferences");
@@ -69,7 +82,8 @@ async function run(previous, candidate, pinned) {
       fs.rmSync(installed, {recursive: true});
     }
     assert.notEqual(...versions, "Upgrade requires two different releases");
-    console.log(versions.join(" → "), pinned ? "remained pinned" : "remained unpinned", "and preserved ID and stored preference.");
+    console.log(versions.join(" → "), pinned ? "remained pinned" : "remained unpinned",
+      "and preserved ID, preferences"+(hasBank?" and the local override.":"."));
   } finally {
     fs.rmSync(scratch, {recursive: true, force: true});
   }
