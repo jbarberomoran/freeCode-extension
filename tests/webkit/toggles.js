@@ -5,6 +5,9 @@
   const root=document.querySelector("#freecode-panel")?.shadowRoot;
   if(!root)return {pending:true,stage:"mount"};
   const state=JSON.parse(sessionStorage.getItem("freecode-toggle-test") || "{\"stage\":0}");
+  // Session storage survives the reload. Window properties only survive until
+  // the new document commits, which can take longer than the harness poll.
+  if(state.stage===5 && window.freeCodeNativeClicks)return {pending:true,stage:"waiting for reload"};
   const save=(stage,extra={})=>sessionStorage.setItem("freecode-toggle-test",JSON.stringify({...state,...extra,stage}));
   const panel=root.querySelector(".panel");
   const autocomplete=root.querySelector('.setting[role="switch"]:not(.web-search-toggle)');
@@ -62,12 +65,18 @@
     if(autocomplete.disabled || web.getAttribute("aria-checked")!=="true" || autocomplete.getAttribute("aria-checked")!=="false")
       return {pending:true,stage:"restore persisted settings"};
     if(!stable(state.layout,layout()))return {nativeInserted:false,error:"Reload changed the panel height"};
+    root.querySelector("#freecode-tab-internal").addEventListener("click",event=>{
+      if(event.isTrusted)window.freeCodeInternalClicked=true;
+    });
     save(6);
     return {pending:true,action:{selector:"#freecode-tab-internal",count:1}};
   }
   if(state.stage===6){
     const internal=root.querySelector("#freecode-view-internal");
-    if(root.querySelector("#freecode-tab-internal")?.getAttribute("aria-selected")!=="true" || internal?.getAttribute("aria-busy")==="true")
+    if(!window.freeCodeInternalClicked)return {pending:true,stage:"Internal matches click"};
+    if(root.querySelector("#freecode-tab-internal")?.getAttribute("aria-selected")!=="true")
+      return {nativeInserted:false,error:"Internal matches did not open"};
+    if(internal?.getAttribute("aria-busy")!=="false")
       return {pending:true,stage:"Internal matches loading"};
     if(!stable(state.layout,layout()))return {nativeInserted:false,error:"Internal matches moved the footer"};
     return {nativeInserted:true,web:true,autocomplete:false};
