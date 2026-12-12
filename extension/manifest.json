@@ -77,7 +77,6 @@
     {
       "resources": [
         "desk.css",
-        "evidence/queue-index.json",
         "icons/bulb-on.svg",
         "icons/bulb-off.svg"
       ],

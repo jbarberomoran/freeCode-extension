@@ -22,9 +22,7 @@ const chrome = {
 };
 const context = vm.createContext({
   console, chrome, browser: chrome, globalThis: null,
-  fetch: async url => String(url) === "chrome-extension://test/evidence/queue-index.json"
-    ? new Response(fs.readFileSync(path.join(root,"evidence/queue-index.json"), "utf8"))
-    : new Response("{}",{status:503}),
+  fetch: async () => new Response("{}",{status:503}),
   setTimeout, clearTimeout, URL, Object, Map, Set, Date, Promise,
   String, Array, Math, RegExp, Error, Response, TextDecoder, ReadableStream
 });

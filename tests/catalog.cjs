@@ -1,11 +1,5 @@
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
-const { execFileSync } = require("node:child_process");
-const scripts = path.resolve(__dirname, "../scripts");
-const indexPath = path.resolve(__dirname, "../extension/evidence/queue-index.json");
-const stored = fs.readFileSync(indexPath, "utf8");
-const data = JSON.parse(stored);
+const data = require("./fixtures/reviewed-high.json");
 for (const rows of Object.values(data)) {
   assert.equal(new Set(rows.map(row => row.slug)).size, rows.length);
   for (const row of rows) {
@@ -15,8 +9,20 @@ for (const rows of Object.values(data)) {
     for (const source of row.sources) assert.equal(new URL(source.url).protocol, "https:");
   }
 }
-const generated = execFileSync(process.execPath, [path.join(scripts, "build-queue-index.cjs"), "--print"], { encoding: "utf8" });
-assert.equal(generated, stored, "Rebuild the company index after editing evidence.");
+// Retain the former queue's exact high-confidence pairs as an independent
+// regression fixture. Derive the actual projection from the public lookup.
+async function highMatches(slugs) {
+  const byCompany={};
+  for(const slug of slugs) {
+    for(const {company,level,sources} of await global.FreeCodeCatalog.forProblem(slug)) {
+      if(level!=="High")continue;
+      const exact=sources.filter(source=>source.match==="Named problem" && source.direct);
+      (byCompany[company] ||= []).push({slug,level,sources:exact.map(({title,url,match,author,date})=>
+        ({title,url,match,...(author ? {author} : {}),...(date ? {date} : {})}))});
+    }
+  }
+  return byCompany;
+}
 const discoveries = {
   "jbcodeStrong:Amazon:lru-cache": {
     slug:"lru-cache", title:"LRU Cache", company:"Amazon", level:"High",
@@ -49,10 +55,8 @@ global.browser = {
     async set(values){Object.assign(discoveries,values);}
   }}
 };
-global.fetch = async url => {
-  assert.match(String(url), /queue-index\.json$/);
-  return {ok:true,json:async()=>data};
-};
+let fetches=0;
+global.fetch = async () => {fetches++;throw new Error("offline");};
 require("../extension/evidence/reports.js");
 require("../extension/evidence/classifier.js");
 require("../extension/evidence/catalog.js");
@@ -67,12 +71,20 @@ require("../extension/evidence/catalog.js");
   }
   assert.deepEqual(await global.FreeCodeCatalog.forProblem("constructor"),[]);
   assert.deepEqual(await global.FreeCodeCatalog.forProblem("bad slug"),[]);
+  const expectedHigh=Object.fromEntries(Object.entries(data).map(([company,rows])=>
+    [company,rows.map(({title,...match})=>match)]));
+  assert.deepEqual(await highMatches(Object.keys(global.FreeCodeReviewedReports)),expectedHigh,
+    "Exact sources and all high-confidence pairs must match the reviewed fixture");
+  assert.equal(fetches,0,"Reviewed matches require no second resource");
   includeDiscoveries=true;
   const candidate=discoveries["freecodeStrong:NewCo:word-break"];
   discoveries["freecodeStrong:Mismatch:word-break"]={...candidate,company:"OtherCo"};
   discoveries["freecodeStrong:OtherCo:other-problem"]={...candidate,company:"OtherCo"};
   discoveries["prefix:OtherCo:word-break"]={...candidate,company:"OtherCo"};
   assert.deepEqual(await global.FreeCodeCatalog.forProblem("other-problem"),[],"Key and payload must agree");
+  discoveries["freecodeStrong:TestCo:unrelated"]={
+    get sources(){assert.fail("Do not validate another problem's saved evidence");}
+  };
   assert.equal(global.FreeCodeEvidenceClassifier.reportMonth("2026-12-06T18:24:00Z"),"2026-12");
   assert.equal(global.FreeCodeEvidenceClassifier.reportMonth("Nov 2019"),"2019-11");
   assert.equal(global.FreeCodeEvidenceClassifier.reportMonthLabel("2026-12"),"Dec 2026");
@@ -85,8 +97,8 @@ require("../extension/evidence/catalog.js");
   assert.equal(amazon.sources.filter(source=>source.url==="https://example.test/a").length,1,"stored sources are deduplicated");
   const wordBreak = await global.FreeCodeCatalog.forProblem("word-break");
   assert.deepEqual(wordBreak.map(group=>group.company),["NewCo"],"validated discoveries are visible in Matches immediately");
-  const companies = await global.FreeCodeCatalog.companyIndex();
-  assert(companies.NewCo.some(entry=>entry.slug==="word-break"),"discoveries are visible in Companies");
+  const companies = await highMatches(new Set(Object.values(discoveries).map(row=>row.slug)));
+  assert(companies.NewCo.some(entry=>entry.slug==="word-break"),"discoveries remain in the high-confidence company projection");
   await global.FreeCodeCatalog.mergeDiscovery({slug:"word-break",title:"Word Break",company:"NewCo",level:"High",sources:[
     {title:"Later report",url:"https://example.test/c",match:"Named problem",author:"C"},
     {title:"Later independent report",url:"https://example.test/c2",match:"Named problem",author:"D"}

@@ -105,10 +105,9 @@
     let webSearchEnabled = false;
     let searchedThisProblem = false;
     let webLookupPending = false;
-    const reviewed = (Object.hasOwn(globalThis.FreeCodeReviewedReports, slug) ? globalThis.FreeCodeReviewedReports[slug] : []).map(source =>
-      ({...source, origin:"curated", reviewed:true, direct:true}));
-    let results = globalThis.FreeCodeEvidenceClassifier.summarize(reviewed);
-    let catalog = [];
+    const catalog = globalThis.FreeCodeCatalog;
+    let results = globalThis.FreeCodeEvidenceClassifier.summarize(catalog.reviewed(slug));
+    let discoveries = [];
     let datasetSources=[];
     let datasetRevision=0;
     let storageRevision = 0;
@@ -204,7 +203,7 @@
 
     function render() {
       const pane=views.web.pane;
-      const groups=globalThis.FreeCodeCatalog.mergeGroups(results,catalog);
+      const groups=catalog.mergeGroups(results,discoveries);
       const previous=new Map([...pane.querySelectorAll("details")].map(card=>[card.dataset.company,card]));
       const cards=[];
       for(const group of groups){
@@ -231,9 +230,9 @@
     async function readCatalog() {
       const revision = ++storageRevision;
       try {
-        const saved = await globalThis.FreeCodeCatalog.forProblem(slug);
+        const saved = await catalog.discoveries(slug);
         if (active && revision === storageRevision) {
-          catalog = saved;
+          discoveries = saved;
           render();
         }
       } catch { /* The bundled reviewed reports are still available. */ }
@@ -270,8 +269,7 @@
 
     function onStorage(changes, area) {
       if (area==="local" && Object.hasOwn(changes,"freecodeDatasetRevision")) readDataset();
-      const belongsToProblem = key => (key.startsWith("freecodeStrong:") || key.startsWith("jbcodeStrong:")) && key.endsWith(":" + slug);
-      if (area === "local" && Object.keys(changes).some(belongsToProblem)) readCatalog();
+      if (area === "local" && Object.keys(changes).some(key=>catalog.isDiscoveryKey(key,slug))) readCatalog();
     }
 
     function applyWebSearchPreference(value,{committed=true}={}) {

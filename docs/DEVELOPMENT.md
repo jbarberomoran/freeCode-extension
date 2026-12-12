@@ -41,13 +41,9 @@ To exercise the shipped provider scripts in an isolated macOS WebKit view and he
 
 The runners use a temporary Chrome profile and a nonpersistent WebKit data store. Neither launches Safari.app nor opens a visible window. The fixtures include mixed parameter types and check silent contexts.
 
-## Rebuild the catalog
+## Check reviewed reports
 
-Company matches uses the bundled index of high-confidence exact matches. Rebuild after editing reviewed public reports:
-
-    node scripts/build-queue-index.cjs
-
-The builder applies the shared classifier. The test suite verifies link structure, exact-match confidence, distinct authors and agreement with the generated catalog.
+Edit the public reports in `extension/evidence/reports.js`. Web matches classifies the current problem directly. Run `node tests/catalog.cjs` to check confidence, attribution and source links. Review changes to the expected high-confidence pairs in `tests/fixtures/reviewed-high.json` alongside changes to the reports. This fixture stays out of the browser packages.
 
 ## Build a release
 
@@ -103,7 +99,7 @@ Live search can discover high-confidence exact matches. Those discoveries remain
 ## Before release
 
 1. Run `node scripts/test.cjs`.
-2. Run `node scripts/build-queue-index.cjs`.
+2. Run `node tests/public-bank/check.cjs`.
 3. Build the public packages, run the packaged Chrome and WebKit tests, and verify the exact final archives before upload.
 4. Install the generated Chrome and Safari packages locally.
 5. Check the lightbulb, both matches tabs, the source disclosure, autocomplete slider, and a non-C++ completion on a LeetCode problem.

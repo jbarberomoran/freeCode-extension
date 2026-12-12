@@ -46,7 +46,7 @@
         else failures.push(result.provider + " · " + (result.message || "Unavailable"));
       }
     });
-    const curated = (Object.hasOwn(globalThis.FreeCodeReviewedReports,problem.slug) ? globalThis.FreeCodeReviewedReports[problem.slug] : []).map(source => ({...source, origin:"curated", reviewed:true, direct:true, provider:"Reviewed report"}));
+    const curated = globalThis.FreeCodeCatalog.reviewed(problem.slug);
     const groups = globalThis.FreeCodeEvidenceClassifier.summarize([...curated, ...live]);
     const result = {problem, groups, coverage:providers, failures, checkedAt:Date.now()};
     const discoveries = [];
