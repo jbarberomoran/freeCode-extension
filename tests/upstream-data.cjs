@@ -20,6 +20,7 @@ require(path.join(root, "extension/evidence/dataset-format.js"));
 const originalFetch = global.fetch;
 let relevantFiles = [];
 let downloaded = 0;
+let dataDate = "2026-11-20";
 const archive = tarFile(
   "repo/Acme/1. Thirty Days.csv",
   "URL,Frequency\nhttps://leetcode.com/problems/two-sum/,12.5\n",
@@ -35,8 +36,9 @@ global.fetch = async (url) => {
   if (value.endsWith("/commits?per_page=1")) return new Response(JSON.stringify([{ sha }]));
   if (value.includes("/commits?"))
     return new Response(
-      JSON.stringify([{ commit: { committer: { date: "2026-11-20T00:00:00Z" } } }]),
+      JSON.stringify([{ commit: { committer: { date: dataDate+"T00:00:00Z" } } }]),
     );
+  if (value.endsWith("/contents/LICENSE-CONTENT.md?ref="+sha)) return new Response("changed terms");
   if (value.includes("/repos/liquidslr/leetcode-company-wise-problems"))
     return new Response(JSON.stringify({ default_branch: "main", sha }), {
       status: 200,
@@ -84,6 +86,14 @@ global.fetch = async (url) => {
     assert.ok(fresh.source.url.endsWith("b".repeat(40)));
     const latest = await FreeCodeUpstreamData.head(snapshot);
     assert.equal(latest.sha, sha);
+    dataDate = "2026-02-29";
+    const invalid = await FreeCodeUpstreamData.refresh(snapshot, "b".repeat(40));
+    assert.equal(invalid.source.updated, snapshot.source.updated, "Invalid history dates cannot advance the cutoff");
+    const pin = require("../datasets/trueinterview-source.json");
+    const bank = {...snapshot, source:{...snapshot.source,
+      url:`https://github.com/${pin.repository}/tree/${pin.revision}`}};
+    relevantFiles = [{filename:"LICENSE-CONTENT.md",status:"modified"}];
+    await assert.rejects(() => FreeCodeUpstreamData.refresh(bank,sha), /content license has changed/);
   } finally {
     global.fetch = originalFetch;
   }

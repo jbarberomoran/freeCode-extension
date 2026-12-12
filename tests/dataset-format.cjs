@@ -10,6 +10,9 @@ const document={schemaVersion:1,source,problems:{"two-sum":{Amazon:{"30d":83.5,"
 const normalized=validate(document);
 assert.equal(Object.getPrototypeOf(normalized.problems),null);
 assert.deepEqual({...normalized.problems["two-sum"].Amazon},{"30d":83.5,"90d":null,olderThan180d:0});
+for(const [updated,error] of [["2026-01",/must be YYYY-MM-DD/],["2026-02-29",/not a calendar date/]])
+  assert.throws(()=>validate({...document,source:{...source,updated}}),error);
+assert.equal(validate({...document,source:{...source,updated:"2024-02-29"}}).source.updated,"2024-02-29");
 const recencyRows={
   "All only":{all:null},
   "Older listing":{olderThan180d:null},

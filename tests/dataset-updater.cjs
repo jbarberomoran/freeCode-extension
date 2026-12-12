@@ -91,9 +91,8 @@ global.FreeCodeDatasetStore = {
 };
 let revisions = { A: sha("c"), B: sha("b") };
 global.FreeCodeUpstreamData = {
-  snapshots: [sourceA, sourceB],
   async head(item) {
-    return revisions[item.upstreamId];
+    return {sha:revisions[item.upstreamId]};
   },
   async refresh(item, revision) {
     refreshCalls.push(item.upstreamId);
@@ -194,7 +193,6 @@ const updater = global.FreeCodeDatasetUpdater;
   assert.equal(downloads,1,"Do not download the same revision again");
 
   // When an approved source is removed, retain only the configured bank.
-  delete global.FreeCodeUpstreamData.snapshots;
   global.FreeCodeBundledDataset.snapshots=async()=>[sourceA];
   assert.equal((await updater.updateIfDue({force:true})).reconciled,true);
   assert.deepEqual(cached.snapshots,[before.snapshots[0]]);
@@ -202,7 +200,7 @@ const updater = global.FreeCodeDatasetUpdater;
 
   // No partial automatic bank may be written when the second source fails.
   const good=cached;
-  global.FreeCodeUpstreamData.snapshots=async()=>[sourceA,sourceB];
+  global.FreeCodeBundledDataset.snapshots=async()=>[sourceA,sourceB];
   global.FreeCodeUpstreamData.head=async()=>({sha:sha("f")});
   global.FreeCodeUpstreamData.refresh=async(item,revision)=>{
     if(item.upstreamId==="B")throw new Error("Second download failed");
