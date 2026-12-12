@@ -9,7 +9,7 @@ distinct interview report.
 
 ## Executive decision
 
-Public release packages exclude the three company-frequency datasets reviewed here. Personal installations can combine all three pinned snapshots through the [local preparation command](DATASET-IMPORT.md). Overlapping entries count as one listing. The three
+Public release packages exclude the three company-frequency datasets reviewed here. Installations can combine all three pinned snapshots with the built-in index through [local import](DATASET-IMPORT.md). Overlapping entries count as one listing. The three
 requested candidates have no explicit data licence; at least one upstream
 explicitly documents Selenium collection from LeetCode Premium, and the others
 either have the same five-window layout or are transparent derivatives. The

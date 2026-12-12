@@ -1,15 +1,33 @@
-# Offline company-frequency dataset import
+# Company data imports
 
-To use the three historical company libraries together, run the following from the freeCode repository with Python 3 and Git installed.
+## Add local sources in Chrome or Safari
+
+Open freeCode’s extension options and choose **Add local sources**. Select all the files together. The picker accepts a freeCode JSON snapshot or collection and the three reviewed GitHub source archives below. No command line is required for those formats. Use files you have permission to use. A public repository alone does not establish redistribution rights.
+
+| Optional library | Reviewed GitHub revision | Source date |
+| --- | --- | --- |
+| liquidslr | [2b71796](https://github.com/liquidslr/leetcode-company-wise-problems/tree/2b71796266751b4736a7ef180efb6847879166ee) | October 20, 2026 |
+| snehasishroy | [e095c25](https://github.com/snehasishroy/leetcode-companywise-interview-questions/tree/e095c259cfd036e3ddb6886e84d7075c2faac477) | July 12, 2026 |
+| Kdmeenaa | [27d1159](https://github.com/Kdmeenaa/leetcode-company-wise-problems/tree/27d1159b396ed3ec4e778cf529782e48bbd60206) | August 27, 2026 |
+
+Use the original GitHub source `.tar.gz` for the exact commit. For an authorized repository, the GitHub archive path is `https://codeload.github.com/OWNER/REPOSITORY/tar.gz/FULL_COMMIT_SHA`. Copy the repository and full 40-character SHA from the revision link above. A renamed ZIP or a manually repacked directory will fail the integrity check.
+
+The [source registry](../extension/evidence/upstreams.json) records the SHA-256 of each decompressed TAR. freeCode verifies the bytes before parsing CSV data in memory. It never runs code from a file. An unrecognized archive, duplicate library or invalid row leaves the previous selection in place.
+
+The selection replaces prior local files. Choose up to eight snapshots totaling 20 MiB of input, with at most 16 MiB per expanded TAR. The displayed import counts refer to local files. In **Internal matches**, freeCode combines those files with its current built-in data. It keeps the built-in copy when a legacy export includes that same repository. The **?** disclosure lists the sources that contributed to the current problem. A company appears once, using the most recent supported lower bound. The source date describes a reporting window and cannot identify an interview day.
+
+Scheduled checks refresh the built-in sources only. To refresh your local files, select the complete new set. For a full override choose **Use only imported data → Import replacement** and select JSON files. This hides built-in results even for missing problems. Existing overrides keep working. **Remove dataset** clears the import and restores the latest valid automatic or bundled data.
+
+## Optional command-line preparation
+
+The following explicit command uses Git to download the three reviewed revisions and combines them with the built-in TrueInterview bank. Only run it for sources you have permission to use. Keep the resulting file private.
 
 ```sh
-python3 scripts/prepare-company-libraries.py company-libraries.json
+mkdir -p .build
+python3 scripts/prepare-company-libraries.py .build/company-libraries.json
 ```
 
-In the extension options, choose the generated file. It includes the reviewed liquidslr, snehasishroy and Kdmeenaa snapshots plus the bundled TrueInterview bank. You can also select multiple individual snapshot files together. Imports replace the previous selection in one transaction. The panel combines company names for the current problem, counts a company once, and shows the contributing sources under **?**. Data stays in the browser. Public release ZIPs contain the licensed bundled bank. For the historical libraries, the panel selects the evidence with the most recent supported lower bound. It groups the resulting companies by interval and sorts each group by source date. This estimates the relative recency of the evidence. The CSV revision cannot identify an interview day.
-
-
-Choose a snapshot you have permission to use locally. Publishing a copy of the data requires its own permission. The converter does not make network requests, scrape a site, or combine a prior output with a new snapshot.
+Choose the resulting JSON under **Add local sources**. Local CSV conversion with `build-dataset.py` is also available for other snapshots.
 
 ## JSON contract
 
@@ -71,4 +89,4 @@ Use a clean checkout of the commit listed in [the source registry](../extension/
 python3 scripts/convert-reviewed-source.py /path/to/cloned-repository /path/to/company-bank.json
 ```
 
-In the browser’s freeCode extension options, select your file under **Import dataset**. For a personal build that includes this bank from startup, place the file at `extension/evidence/company-dataset.json` in a separate local copy of freeCode before building. Keep this personal copy and its packages separate from the public release. One bank is active at a time. The three sources contain overlapping tags.
+In freeCode’s options, choose the resulting file under **Add local sources**. Keep private data outside `extension/` and outside public archives.
