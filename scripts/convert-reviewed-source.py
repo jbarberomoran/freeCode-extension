@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-REGISTRY = ROOT / "datasets/upstreams.json"
+REGISTRY = ROOT / "extension/evidence/upstreams.json"
 
 
 def convert(checkout, output):

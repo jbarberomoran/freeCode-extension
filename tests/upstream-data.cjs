@@ -1,6 +1,8 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const {gzipSync}=require("node:zlib");
+const {createHash}=require("node:crypto");
 
 function tarFile(name, text) {
   const header = Buffer.alloc(512);
@@ -25,8 +27,16 @@ const archive = tarFile(
   "repo/Acme/1. Thirty Days.csv",
   "URL,Frequency\nhttps://leetcode.com/problems/two-sum/,12.5\n",
 );
+const registryURL="extension://freecode/evidence/upstreams.json";
+const approved={repository:"liquidslr/leetcode-company-wise-problems",reviewed:sha,
+  unit:"score",origin:"Test source",date:"2026-01-01",
+  tarSha256:createHash("sha256").update(archive).digest("hex")};
+global.browser={runtime:{getURL:file=>"extension://freecode/"+file}};
+const calls=[];
 global.fetch = async (url) => {
   const value = String(url);
+  calls.push(value);
+  if(value===registryURL)return Response.json([approved]);
   if (value.includes("/compare/"))
     return new Response(JSON.stringify({ status: "ahead", files: relevantFiles }));
   if (value.includes("/tarball/")) {
@@ -49,6 +59,17 @@ global.fetch = async (url) => {
 (async () => {
   try {
     require(path.join(root, "extension/evidence/upstream-data.js"));
+    const loadArchive=bytes=>FreeCodeUpstreamData.localArchive(new File([gzipSync(bytes)],"any-name.tar.gz"));
+    const loaded=await loadArchive(archive);
+    assert.equal(loaded.problems["two-sum"].Acme["30d"],12.5);
+    assert.equal(loaded.source.name,approved.repository);
+    assert.equal(loaded.source.updated,approved.date);
+    assert.equal(loaded.source.url,"https://github.com/"+approved.repository+"/tree/"+sha);
+    const changedBytes=Buffer.from(archive);
+    changedBytes[530]^=1;
+    await assert.rejects(()=>loadArchive(changedBytes),/reviewed archive/);
+    await assert.rejects(()=>loadArchive(Buffer.alloc(16*1024*1024+1)),/size limit/);
+    assert.deepEqual(calls,[registryURL],"Opening local archives never contacts the network");
     const snapshot = {
       schemaVersion: 1,
       source: {

@@ -65,7 +65,7 @@ node scripts/test.cjs
 
 ## Prepare a local copy of one of the three reviewed repositories
 
-Use a clean checkout of the commit listed in [the source registry](../datasets/upstreams.json). From the freeCode repository, run the command below with the paths to your checkout and desired output. The tool reads tracked CSVs offline and preserves the repository URL, revision, period labels and source frequency unit.
+Use a clean checkout of the commit listed in [the source registry](../extension/evidence/upstreams.json). From the freeCode repository, run the command below with the paths to your checkout and desired output. The tool reads tracked CSVs offline and preserves the repository URL, revision, period labels and source frequency unit.
 
 ```sh
 python3 scripts/convert-reviewed-source.py /path/to/cloned-repository /path/to/company-bank.json

@@ -78,7 +78,16 @@
     const supplemental=input===libraries;
     change(async()=>{
       if (selected.length>8 || selected.reduce((size,item)=>size+item.size,0)>20*1024*1024) throw new Error("Select up to eight datasets totaling at most 20 MiB.");
-      const snapshots=await Promise.all(selected.map(async item=>JSON.parse(await item.text())));
+      const snapshots=[];
+      // Read one archive at a time, all before the IndexedDB transaction.
+      for(const item of selected) {
+        if(supplemental && /\.(?:tar\.gz|tgz)$/i.test(item.name))
+          snapshots.push(await globalThis.FreeCodeUpstreamData.localArchive(item));
+        else {
+          try {snapshots.push(JSON.parse(await item.text()));}
+          catch {throw new Error("Choose a valid freeCode JSON file or a reviewed .tar.gz archive.");}
+        }
+      }
       const collection=globalThis.FreeCodeDatasetCollection;
       const data=supplemental ? collection.additional(snapshots,await globalThis.FreeCodeBundledDataset.snapshots()) : collection.asDocument(snapshots);
       return globalThis.FreeCodeDatasetStore.replace(data,{supplemental});

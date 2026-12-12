@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def prepare(output):
     if output.exists():
         raise FileExistsError(f"Choose a new output path: {output}")
-    sources = json.loads((ROOT / "datasets/upstreams.json").read_text())
+    sources = json.loads((ROOT / "extension/evidence/upstreams.json").read_text())
     snapshots = []
     with tempfile.TemporaryDirectory() as temporary:
         workspace = Path(temporary)
