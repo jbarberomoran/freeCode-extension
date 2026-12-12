@@ -24,6 +24,9 @@ const recencyRows={
 };
 // Window precedence is independent of property order and numeric frequency.
 const order=["30d","90d","180d","365d","olderThan180d","all"];
+for(const [age,window] of [[-1,null],[0,"30d"],[30,"30d"],[31,"90d"],[90,"90d"],
+  [91,"180d"],[180,"180d"],[181,"365d"],[365,"365d"],[366,"olderThan180d"]])
+  assert.equal(FreeCodeDatasetFormat.windowForAge(age),window);
 for(let mask=0;mask<64;mask++){
   const present=order.filter((_,i)=>mask & (1<<i));
   const first=present[0];

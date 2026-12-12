@@ -61,20 +61,13 @@
     if (existing) await api.alarms.clear(ALARM_NAME);
     await api.alarms.create(ALARM_NAME, { periodInMinutes: PERIODS[frequency] });
   }
-  async function knownSnapshots() {
-    const upstream = globalThis.FreeCodeUpstreamData;
-    const configured =
-      typeof upstream?.snapshots === "function" ? await upstream.snapshots() : upstream?.snapshots;
-    if (Array.isArray(configured) && configured.length) return configured;
-    return globalThis.FreeCodeBundledDataset.snapshots();
-  }
-
   async function refreshBank() {
     const upstream = globalThis.FreeCodeUpstreamData;
     if (!upstream?.head || !upstream?.refresh)
       throw new Error("No approved dataset updater is available.");
 
-    const snapshots = await knownSnapshots();
+    // Only the packaged bank decides which sources to check. Imports stay local.
+    const snapshots = await globalThis.FreeCodeBundledDataset.snapshots();
     const cached = await globalThis.FreeCodeDatasetStore.readAutomaticSources();
     const byKey = new Map((cached.snapshots || []).map(item => [sourceKey(item), item]));
     const checks = await Promise.all(snapshots.map(async snapshot => {

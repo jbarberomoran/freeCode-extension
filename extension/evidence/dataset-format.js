@@ -35,10 +35,14 @@
     if(parsed.protocol!=="https:" || parsed.username || parsed.password || parsed.hash)fail("source.url must be a clean HTTPS URL");
     return parsed.href;
   };
+  function validDate(value) {
+    if(typeof value!=="string")return false;
+    const parsed=new Date(value+"T00:00:00Z");
+    return Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0,10)===value;
+  }
   const date=value=>{
     if(typeof value!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(value))fail("source.updated must be YYYY-MM-DD");
-    const parsed=new Date(value+"T00:00:00Z");
-    if(Number.isNaN(parsed.valueOf()) || parsed.toISOString().slice(0,10)!==value)fail("source.updated is not a calendar date");
+    if(!validDate(value))fail("source.updated is not a calendar date");
     return value;
   };
   function figure(value,unit,path) {
@@ -111,6 +115,10 @@
   function firstWindow(windows) {
     return plain(windows) ? windowOrder.find(key=>Object.hasOwn(windows,key)) : undefined;
   }
+  function windowForAge(days) {
+    if(days<0)return null;
+    return windowOrder.find(key=>WINDOWS[key].days>=days) || "olderThan180d";
+  }
   function recency(windows,updated) {
     const window=firstWindow(windows);
     if(!window || window==="all")return 0;
@@ -179,5 +187,5 @@
     }
     return result;
   }
-  globalThis.FreeCodeDatasetFormat={validate,recency,recencyInfo,companyRecencyInfo,rankCompanies,groupCompanies};
+  globalThis.FreeCodeDatasetFormat={validate,validDate,windowForAge,recency,recencyInfo,companyRecencyInfo,rankCompanies,groupCompanies};
 })();

@@ -2,6 +2,8 @@
 (() => {
   "use strict";
   const api = globalThis.browser || globalThis.chrome;
+  const format = globalThis.FreeCodeDatasetFormat;
+  const TRUE_INTERVIEW = "kevin-2023-code/Tech-Interview-Questions";
   const MAX_COMPRESSED = 32 * 1024 * 1024,
     MAX_EXPANDED = 128 * 1024 * 1024,
     MAX_MEMBERS = 20000,
@@ -12,7 +14,7 @@
     "liquidslr/leetcode-company-wise-problems": "score",
     "snehasishroy/leetcode-companywise-interview-questions": "percent",
     "Kdmeenaa/leetcode-company-wise-problems": "score",
-    "kevin-2023-code/Tech-Interview-Questions": "unreported",
+    [TRUE_INTERVIEW]: "unreported",
   };
   const windows = [
     [/^(?:\d+\.\s*)?(?:thirty|30)[ -]?days?\.csv$/i, "30d"],
@@ -37,13 +39,8 @@
   const normalHeader = (value) =>
     clean(value).toLowerCase().replace(/_/g, " ").replace(/\s+/g, " ");
   function sourceOf(snapshot) {
-    const valid = globalThis.FreeCodeDatasetFormat.validate(snapshot);
-    let url;
-    try {
-      url = new URL(valid.source.url);
-    } catch {
-      fail("missing source URL");
-    }
+    const valid = format.validate(snapshot);
+    const url = new URL(valid.source.url);
     const parts = url.pathname.split("/").filter(Boolean),
       repository = parts.slice(0, 2).join("/");
     if (
@@ -280,16 +277,14 @@
     const raw = clean(value);
     if (!raw) return null;
     const date = /^\d{4}-\d{2}$/.test(raw) ? raw + "-01" : raw;
-    if (!validDate(date)) fail("invalid reported date");
+    if (!format.validDate(date)) fail("invalid reported date");
     const age = (Date.parse(updated) - Date.parse(date)) / 86400000;
-    if (age < 0) return null;
-    for (const days of [30, 90, 180, 365]) if (age <= days) return days + "d";
-    return "olderThan180d";
+    return format.windowForAge(age);
   }
   async function trueInterview(sha, updated) {
+    const base = "https://api.github.com/repos/" + TRUE_INTERVIEW + "/contents/";
     const license = await request(
-      "https://api.github.com/repos/kevin-2023-code/Tech-Interview-Questions/contents/LICENSE-CONTENT.md?ref=" +
-        sha,
+      base + "LICENSE-CONTENT.md?ref=" + sha,
       "application/vnd.github.raw+json",
     );
     const digest = await crypto.subtle.digest("SHA-256", await boundedBytes(license, 128 * 1024));
@@ -298,21 +293,16 @@
     ).join("");
     if (checksum !== "dd8925f1d8c1ba45448b80dfc30aa87dd5a1ef859bf8a9eec3a53b6a6e4f7344")
       fail("The upstream content license has changed; retaining the reviewed bank.");
-    const base = "https://api.github.com/repos/kevin-2023-code/Tech-Interview-Questions/contents/";
     const source = await request(
         base + "data/questions.csv?ref=" + sha,
         "application/vnd.github.raw+json",
       ),
       bytes = await boundedBytes(source, MAX_CSV),
       rows = parseCsv(new TextDecoder().decode(bytes).replace(/^\uFEFF/, ""));
-    let map = globalThis.FreeCodeTrueInterviewMap;
-    if (!map) {
-      const url = api?.runtime?.getURL?.("evidence/trueinterview-map.json");
-      if (!url) fail("TrueInterview map unavailable");
-      const response = await fetch(url, { credentials: "omit" });
-      if (!response.ok) fail("TrueInterview map unavailable");
-      map = await response.json();
-    }
+    const url = api.runtime.getURL("evidence/trueinterview-map.json");
+    const response = await fetch(url, { credentials: "omit" });
+    if (!response.ok) fail("TrueInterview map unavailable");
+    const map = await response.json();
     if (!map || Array.isArray(map) || typeof map !== "object") fail("invalid TrueInterview map");
     const headers = new Map(rows[0].map((item, index) => [normalHeader(item), index]));
     for (const required of ["title", "format", "companies", "reported"])
@@ -334,15 +324,9 @@
           fail("invalid TrueInterview company");
         const entry = ((problems[slug] ||= Object.create(null))[company] ||= { all: null });
         if (window) entry[window] = null;
-        problems[slug][company] = entry;
       }
     }
     return problems;
-  }
-  function validDate(value) {
-    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-    const date = new Date(value + "T00:00:00Z");
-    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
   }
   async function githubJson(url, limit) {
     const bytes = await boundedBytes(await request(url), limit);
@@ -379,20 +363,20 @@
       .slice(1)
       .join("/");
     const file =
-      repository === "kevin-2023-code/Tech-Interview-Questions"
+      repository === TRUE_INTERVIEW
         ? "data/questions.csv"
         : pathChanged?.filename || fallbackPath;
     if (!file) return current.updated;
     const query = new URLSearchParams({ sha, path: file, per_page: "1" });
     const history = await githubJson(apiRoot + "/commits?" + query, 512 * 1024);
     const date = history[0]?.commit?.committer?.date?.slice(0, 10);
-    return validDate(date) ? date : current.updated;
+    return format.validDate(date) ? date : current.updated;
   }
   async function refresh(snapshot, revision) {
     const { snapshot: current, original, repository, unit } = sourceOf(snapshot);
     const sha = exactSha(revision);
     const changes = await changedFiles(repository, sha, current.source);
-    const licensed = unit === "unreported";
+    const licensed = repository === TRUE_INTERVIEW;
     function relevant(path) {
       return licensed
         ? path === "data/questions.csv" || path === "LICENSE-CONTENT.md"
@@ -421,7 +405,7 @@
       },
       problems,
     };
-    const valid = { schemaVersion: 1, ...globalThis.FreeCodeDatasetFormat.validate(next) };
+    const valid = { schemaVersion: 1, ...format.validate(next) };
     return JSON.stringify(current.problems) === JSON.stringify(valid.problems) &&
       updated === current.source.updated
       ? original
