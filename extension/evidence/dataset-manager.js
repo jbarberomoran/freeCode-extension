@@ -77,7 +77,7 @@
     change(async()=>{
       if (selected.length>8 || selected.reduce((size,item)=>size+item.size,0)>20*1024*1024) throw new Error("Select up to eight datasets totaling at most 20 MiB.");
       const snapshots=await Promise.all(selected.map(async item=>JSON.parse(await item.text())));
-      return globalThis.FreeCodeDatasetStore.replace(snapshots.length===1 ? snapshots[0] : {schemaVersion:2,snapshots});
+      return globalThis.FreeCodeDatasetStore.replace(globalThis.FreeCodeDatasetCollection.asDocument(snapshots));
     },"Dataset imported.");
   });
   remove.onclick=()=>change(()=>globalThis.FreeCodeDatasetStore.clear(),"Dataset removed.");

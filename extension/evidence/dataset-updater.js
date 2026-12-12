@@ -68,8 +68,6 @@
     if (Array.isArray(configured) && configured.length) return configured;
     return globalThis.FreeCodeBundledDataset.snapshots();
   }
-  const asDocument = (snapshots) =>
-    snapshots.length === 1 ? snapshots[0] : { schemaVersion: 2, snapshots };
 
   async function updateIfDue({ force = false, scheduled = false } = {}) {
     if (running) return running;
@@ -136,7 +134,7 @@
         const upstreamRevisions = Object.fromEntries(
           heads.map((item) => [item.key, item.revision]),
         );
-        await globalThis.FreeCodeDatasetStore.replaceAutomatic(asDocument(refreshed), {
+        await globalThis.FreeCodeDatasetStore.replaceAutomatic(globalThis.FreeCodeDatasetCollection.asDocument(refreshed), {
           upstreamRevisions,
         });
         const dataChanged = refreshed.some(

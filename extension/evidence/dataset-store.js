@@ -69,7 +69,7 @@
   }
   const replace=document=>saveTo("index",globalThis.FreeCodeDatasetCollection.index(document));
   const replaceAutomatic=(document,metadata={})=>{
-    const snapshots=document.schemaVersion===2 ? document.snapshots : [document];
+    const snapshots=globalThis.FreeCodeDatasetCollection.snapshotsOf(document);
     return saveTo("automatic",globalThis.FreeCodeDatasetCollection.index(document),{...metadata,automatic:true},snapshots);
   };
   const clear=()=>saveTo("index",null);

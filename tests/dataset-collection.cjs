@@ -5,6 +5,11 @@ const bank=(name,updated,problems)=>({schemaVersion:1,source:{name,updated,
   url:"https://example.org/"+name,origin:"Test reports",license:"Test fixture",frequencyUnit:"unreported"},problems});
 const older=bank("older","2025-01-31",{example:{"ACME Labs":{"30d":null},Other:{all:null},Tie:{all:null}}});
 const newer=bank("newer","2026-06-01",{example:{"acme-labs":{"90d":null},Bravo:{"30d":null},tie:{all:null}},another:{Bravo:{all:null}}});
+for(const inputs of [[older],[older,newer]]){
+  const doc=FreeCodeDatasetCollection.asDocument(inputs);
+  assert.equal(doc.schemaVersion,inputs.length);
+  assert.deepEqual(FreeCodeDatasetCollection.snapshotsOf(doc),inputs);
+}
 const {rows,metadata}=FreeCodeDatasetCollection.index({schemaVersion:2,snapshots:[older,newer]});
 const row=rows.get("example");
 assert.equal(metadata.associations,5);

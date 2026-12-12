@@ -100,6 +100,7 @@ global.FreeCodeUpstreamData = {
     return snapshot(item.upstreamId, revision);
   },
 };
+require("../extension/evidence/dataset-collection.js");
 require("../extension/evidence/dataset-updater.js");
 const updater = global.FreeCodeDatasetUpdater;
 (async () => {

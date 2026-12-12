@@ -26,7 +26,7 @@
 
   async function snapshots() {
     const {snapshot}=await load();
-    return snapshot.schemaVersion===2 ? snapshot.snapshots : [snapshot];
+    return globalThis.FreeCodeDatasetCollection.snapshotsOf(snapshot);
   }
   globalThis.FreeCodeBundledDataset={read,snapshots};
 })();

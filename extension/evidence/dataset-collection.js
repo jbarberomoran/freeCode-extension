@@ -1,8 +1,12 @@
 // Build one local index while retaining the source and time basis of each listing.
 (() => {
   "use strict";
+  // Keep original snapshots (including their revision metadata) for updates.
+  // The validated index only needs normalized sources and problem rows.
+  const snapshotsOf=document=>document?.schemaVersion===2 ? document.snapshots : [document];
+  const asDocument=snapshots=>snapshots.length===1 ? snapshots[0] : {schemaVersion:2,snapshots};
   function index(document) {
-    const inputs=document?.schemaVersion===2 ? document.snapshots : [document];
+    const inputs=snapshotsOf(document);
     if (!Array.isArray(inputs) || inputs.length<1 || inputs.length>8) throw new Error("Select between one and eight company datasets.");
     const snapshots=inputs.map(input=>globalThis.FreeCodeDatasetFormat.validate(input));
     const sources=snapshots.map(snapshot=>snapshot.source);
@@ -39,5 +43,5 @@
     if(combined) metadata.sources=sources;
     return {rows,metadata};
   }
-  globalThis.FreeCodeDatasetCollection={index};
+  globalThis.FreeCodeDatasetCollection={index,snapshotsOf,asDocument};
 })();
