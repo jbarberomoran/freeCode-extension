@@ -6,11 +6,26 @@
 | --- | --- |
 | `extension/` | Shared runtime, evidence classifier, company catalog, and assets |
 | `safari/freeCode/freeCode.xcodeproj` | Safari host app and extension project |
-| `scripts/` | Catalog, verification, archive, and release scripts |
-| `tests/` | Unit and native WebKit checks |
-| `dist/<version>/` | Generated paired Chrome and Safari archives |
+| `scripts/` | Data conversion, packaging, verification and browser runners |
+| `tests/` | Unit tests, offline Chrome scenarios and native WebKit probes |
+| `.build/chrome/` | Standalone unpacked Chrome build and ZIP |
+| `dist-dev/<version>/` | Developer archives and ad-hoc signed macOS app |
+| `dist/<version>/` | Production output |
 
-Run commands from the repository root.
+## Runtime map
+
+Start with `extension/manifest.json`. Its script lists define the load order for both browsers. The Chrome builder turns the background list into one classic service worker.
+
+| Context | Responsibility | First test to run |
+| --- | --- | --- |
+| LeetCode page | `cpp-native.js` attaches to Monaco. The C++ engine and language-specific parameter parsers return local suggestions. | `node tests/monaco.cjs` |
+| Isolated content script | `panel.js` mounts the bulb on problem and contest routes. `evidence/ui.js` owns both tabs. `setting-sync.js` reconciles rapid edits with storage. | `node tests/setting-sync.cjs` |
+| Background | `evidence/background.js` checks the sender, serializes autocomplete writes, coalesces searches by slug and selects the active bank. | `node tests/evidence.cjs` |
+| Options and background | `evidence/dataset-store.js` keeps imports and automatic snapshots in separate IndexedDB stores. Only the updater checks packaged sources. | `node tests/dataset-updater.cjs` |
+
+The intentional legacy names are part of the on-device format. All languages use `jbcodeCppEnabled`. The catalog reads both `jbcodeStrong:` and `freecodeStrong:` discoveries. Renaming those keys requires a migration.
+
+Web searches start on a trusted click or after opt-in. Concurrent requests for a slug share one lookup. A successful or partial result can stay in memory for ten minutes. A complete outage leaves manual retry available. Local discoveries survive worker restarts.
 
 ## Prerequisites
 
@@ -20,36 +35,55 @@ Run commands from the repository root.
 - Chrome for an unpacked development extension
 - Safari for manual extension testing
 
-The runtime ships without npm dependencies. Install locked browser QA tools with `npm ci --prefix ci/browser-tests`.
+The runtime ships without npm dependencies. Run the commands below from the repository root. Keep automated tests out of personal browser profiles.
 
 ## Verify
 
-Run the complete test suite:
+### Local regression tests
 
     node scripts/test.cjs
+    node tests/public-bank/check.cjs
 
-The suite checks completion behavior, evidence classification, the bundled catalog, and registration with a simulated Monaco editor. After building the developer packages on macOS, run the packaged Safari extension tests against LeetCode’s live WebKit editor.
+The first command runs the unit and integration tests, including offline CSV conversion. The second checks the reviewed public bank, attribution and title map. The packaged worker and browser tests below run separately.
 
+### Packaged Chrome extension
+
+    npm ci --prefix ci/browser-tests
+    qa=ci/browser-tests/node_modules
+    "$qa/.bin/playwright-core" install chromium
     version=$(node -p "require('./extension/manifest.json').version")
-    python3 scripts/test-webkit.py --resources "dist-dev/$version/freeCode.app/Contents/PlugIns/freeCode Extension.appex/Contents/Resources"
+    python3 scripts/chrome.py "$version"
+    chrome=".build/chrome/freeCode-Chrome-$version"
+    node tests/chrome-worker.cjs "$chrome"
+    node scripts/test-chrome.cjs "$chrome" "$qa/playwright-core" "$qa/monaco-editor/min/vs"
 
-The switch test sends native pointer clicks to both footer controls and verifies that rapid changes survive a page reload. Run it alone with `--toggles-only`. The editor tests accept suggestions in the 19 algorithm language modes and also check a SQL regression.
+The final command uses a disposable headless Chrome profile with local Monaco, blocked external DNS and controlled provider responses. It tests the editor, both tabs, rapid switch changes, dataset replacement, network failures and navigation while a search is pending. Omit the Monaco argument for a separate live LeetCode check. If LeetCode shows a verification page, the live editor check remains unverified.
 
-To exercise the shipped provider scripts in an isolated macOS WebKit view and headless Chrome using local Monaco models, use the locked Monaco package installed by `npm ci` and the developer archives built above.
+### macOS and WebKit
 
-    python3 scripts/test-browser-apps.py ci/browser-tests/node_modules/monaco-editor/min/vs --dist "dist-dev/$version"
+Use the QA dependencies from the Chrome step. Build from a clean commit so the archive verifier can compare the packaged resources and checksums with that revision.
 
-The runners use a temporary Chrome profile and a nonpersistent WebKit data store. Neither launches Safari.app nor opens a visible window. The fixtures include mixed parameter types and check silent contexts.
+    qa=ci/browser-tests/node_modules
+    version=$(node -p "require('./extension/manifest.json').version")
+    python3 scripts/release.py
+    dist="dist-dev/$version"
+    python3 scripts/verify-public-release.py "$dist" --ref HEAD
+    python3 scripts/test-browser-apps.py "$qa/monaco-editor/min/vs" --dist "$dist"
+    python3 scripts/test-webkit.py --resources "$dist/freeCode.app/Contents/PlugIns/freeCode Extension.appex/Contents/Resources"
+
+The first browser runner uses the packaged editor scripts with local Monaco, headless Google Chrome and a nonpersistent WebKit view. The second loads the Safari WebExtension against live LeetCode in a hidden WebKit host. It checks both tabs, data attribution, the 19 algorithm modes, SQL and rapid switch changes across reloads. Add `--toggles-only` to isolate the switch test. Neither runner opens Safari.app.
+
+Both builders refuse to overwrite a version. Move earlier developer output aside before rebuilding the same version. Keep any manually installed Chrome directory at its original path.
 
 ## Check reviewed reports
 
-Edit the public reports in `extension/evidence/reports.js`. Web matches classifies the current problem directly. Run `node tests/catalog.cjs` to check confidence, attribution and source links. Review changes to the expected high-confidence pairs in `tests/fixtures/reviewed-high.json` alongside changes to the reports. This fixture stays out of the browser packages.
+Edit the public reports in `extension/evidence/reports.js`. The Web matches tab classifies the current problem directly. Run `node tests/catalog.cjs` to check confidence, attribution and source links. Review changes to the expected high-confidence pairs in `tests/fixtures/reviewed-high.json` alongside changes to the reports. This fixture stays out of the browser packages.
 
 ## Build a release
 
 For a new release, update `extension/manifest.json` and the shared `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` settings in the Xcode project. Both Safari targets inherit these values. The packager checks that the app and browser versions agree and refuses to overwrite an existing version.
 
-Build developer packages with `python3 scripts/release.py`. Use them to exercise the packaged runtime on fresh profiles. Development output belongs under `dist-dev/<version>/`. Build the Chrome package alone with `python3 scripts/chrome.py <version>`.
+Use the [verification steps](#verify) for local developer builds.
 
 For a direct macOS distribution, install a Developer ID Application certificate and matching private key in the signing Mac’s Keychain. Set up a notarytool Keychain profile locally, using Apple’s interactive prompts. Check the available identity names with `security find-identity -v -p codesigning`. The certificate, its private key and notarization credentials must stay out of the repository, issue tracker and build logs.
 
@@ -104,15 +138,13 @@ Live search can discover high-confidence exact matches. Those discoveries remain
 4. Install the generated Chrome and Safari packages locally.
 5. Check the lightbulb, both matches tabs, the source disclosure, autocomplete slider, and a non-C++ completion on a LeetCode problem.
 
-To run the packaged Chrome extension on the live LeetCode editor, unzip the Chrome release into a temporary directory and run `node scripts/test-chrome.cjs /path/to/unpacked /path/to/playwright-core`. Install that Playwright version’s Chromium / Chrome for Testing browser first. The test runs headless with a disposable profile.
-
 ## Feature pull requests
 
 Use a feature branch for each change and push work in progress to GitHub. Open a pull request against `main`. The Extension tests workflow runs on each pull request. Verify that it passes on the latest commit before merging. For editor or browser changes, also record the Chrome and Safari results on the pull request. Publish the versioned packages after the feature merges.
 
-The pull request workflow exercises Chrome's packaged extension and native suggestion menu against pinned Monaco fixtures. To use the same fixtures locally, pass the Monaco `min/vs` directory as the last argument to `scripts/test-chrome.cjs`. For Safari-specific checks the test host embeds WebKit and does not launch Safari.app. Keep automated tests out of personal browser sessions.
-
 ## Dataset integration and updates
+
+The active bank is the manual import, then the last successful automatic update, then the bundled bank. An active bank replaces the entire previous one, even when a problem has no matches. Source revisions and the last checked GitHub heads are stored separately so documentation-only changes do not cause repeated downloads.
 
 The dataset manager validates the selected snapshots, indexes their union by problem and company name (ignoring case and common word separators across sources), and replaces records in an extension-origin IndexedDB transaction. The primary key is the canonical problem slug. One read-only transaction fetches the metadata and that slug's companies, contributing sources and recency scores. The newest supported lower bound across snapshots selects the evidence for each company. Each reporting interval appears once. Within an interval, newer source dates appear first, with alphabetical ties. A local change marker invalidates already open panels after a successful replacement or deletion. CSV parsing and file validation run outside the LeetCode editor. No imported data enters the autocomplete scripts.
 

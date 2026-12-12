@@ -7,7 +7,7 @@
 freeCode is a browser extension for solving LeetCode problems. It adds a yellow lightbulb beside Debug.
 
 - **Web matches** shows companies and the linked interview reports behind each confidence rating.
-- **Internal matches** looks up the current problem in the included offline company bank. Its **?** button lists the contributing datasets.
+- **Internal matches** looks up the current problem in the active local company bank. Its **?** button lists the contributing datasets.
 - A local autocomplete slider controls contextual suggestions in the LeetCode editor.
 
 freeCode is an independent project.
@@ -24,13 +24,15 @@ Confidence describes available public evidence. It does not establish that a com
 
 ## Company datasets
 
-Open the extension options and choose **Company data updates → Check for updates** to select **Daily** (default), **Weekly**, or **Off**. freeCode checks the sources included with your installation. A personal build with the historical libraries checks all four repositories. A manual file import continues to override the automatic bank until you remove it.
+In the extension options, open **Company data updates → Check for updates** and choose **Daily** (default), **Weekly**, or **Off**. freeCode checks the sources bundled with your installation. Public builds check TrueInterview. Personal builds that bundle all four sources check all four repositories.
+
+A manual import replaces the whole bank, including on problems missing from your file. Removing the import restores the latest successful automatic update, or the bundled bank if no update is available.
 
 The bulb preloads local evidence when a problem opens. Web searches require a click on **Search web matches** or an explicit opt-in to **Auto web search**. Select **Internal matches** to see the companies listed for the current LeetCode slug. Each reporting window appears once, from shortest to longest. A window refers to its source snapshot. Companies from different snapshots share the same interval heading, with their snapshot months beside their names. When the month is shared, it appears once in the heading. All-time listings have their own group. Click **?** in this tab to see the contributing datasets.
 
 Public releases include a bank derived from TrueInterview’s licensed tables. Its associations are matched by reviewed title correspondence. A bank listing describes what the dataset records. The **Web matches** tab independently shows exact or related public interview accounts. [TrueInterview attribution, coverage and mapping](docs/TRUEINTERVIEW.md)
 
-The converter also supports pinned revisions of the liquidslr, snehasishroy and Kdmeenaa repositories. A private build can include a converted local snapshot, or you can import multiple snapshots together in the extension options. To prepare all three reviewed libraries and the public bank in one local file, run `python3 scripts/prepare-company-libraries.py company-libraries.json` from a clone of this repository. Clearing a replacement restores the included bank. The three upstream repositories provide no explicit license for their bulk data in the reviewed revisions. [Source audit](docs/DATASETS.md) · [Offline conversion](docs/DATASET-IMPORT.md)
+The converter also supports pinned revisions of the liquidslr, snehasishroy and Kdmeenaa repositories. A private build can include a converted local snapshot, or you can import multiple snapshots together in the extension options. To prepare all three reviewed libraries and the public bank in one local file, run `python3 scripts/prepare-company-libraries.py company-libraries.json` from a clone of this repository. The three upstream repositories provide no explicit license for their bulk data in the reviewed revisions. [Source audit](docs/DATASETS.md) · [Offline conversion](docs/DATASET-IMPORT.md)
 
 ## Chrome installation
 
@@ -65,7 +67,7 @@ Autocomplete reads parameters in the active editor locally. It uses declared typ
 
 ## Privacy
 
-Autocomplete and the bundled matches work locally. The first visit to a problem uses local data. If you request a web search, the three providers receive a problem-specific query and can see your IP address. Automatic searches can be turned off in the bulb. [Privacy and storage details](docs/PRIVACY.md)
+Autocomplete and local matches run in your browser. Scheduled data checks contact GitHub without sending the current problem or editor text. If you request a web search or enable **Auto web search**, the three providers receive a problem-specific query and can see your IP address. [Privacy and storage details](docs/PRIVACY.md)
 
 ## Troubleshooting
 

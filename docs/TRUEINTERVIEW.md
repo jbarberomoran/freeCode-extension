@@ -3,7 +3,7 @@
 `extension/evidence/company-dataset.json` is generated from the public
 TrueInterview index at revision
 [`19cdf69e9735a4252fa5df49018762f965c12364`](https://github.com/kevin-2023-code/Tech-Interview-Questions/tree/19cdf69e9735a4252fa5df49018762f965c12364).
-The generator verifies the pinned `data/questions.csv` SHA-256
+The generator and dataset monitor read the [reviewed source record](../datasets/trueinterview-source.json). The generator verifies the pinned `data/questions.csv` SHA-256
 `85aa9c07105630590ab4300a30bd101510b5ff6ff02598df5adf3169f87bbcf0` before producing the asset.
 The source's `LICENSE-CONTENT.md` licenses its generated tables and company
 pages under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The source disclosure identifies the provider. Each browser package includes the
@@ -46,6 +46,7 @@ revision, CC BY attribution, mapping, and output diff. Then run:
 python3 scripts/build-trueinterview.py /path/to/questions.csv \
   --output extension/evidence/company-dataset.json
 node tests/trueinterview-dataset.cjs
+node tests/public-bank/check.cjs
 ```
 
 The checked-in snapshot is deterministic. The generator verifies the expected
