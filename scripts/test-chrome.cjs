@@ -13,10 +13,9 @@ const {chromium} = require(process.argv[3] ? path.resolve(process.argv[3]) : "pl
   const browser = await chromium.launchPersistentContext(profile, {
     executablePath:chromium.executablePath(), headless:true,
     ignoreDefaultArgs:["--disable-extensions"],
-    // The updater starts before Playwright can intercept worker requests.
-    // Keep the bundled fallback pinned even when GitHub has a newer revision.
+    // Keep fixture runs offline even when the updater beats Playwright routing.
     args:["--disable-extensions-except="+directory,"--load-extension="+directory,"--no-first-run",
-      "--host-resolver-rules=MAP "+(process.argv[4] ? "*" : "api.github.com")+" ~NOTFOUND"]
+      ...(process.argv[4] ? ["--host-resolver-rules=MAP * ~NOTFOUND"] : [])]
   });
   try {
     const tab=await browser.newPage();
@@ -243,6 +242,14 @@ const {chromium} = require(process.argv[3] ? path.resolve(process.argv[3]) : "pl
       } while(Date.now()<deadline);
       assert(result[flag],"Dataset probe failed: "+JSON.stringify(result));
     }
+    // Exercise the extension's real IndexedDB stores in the disposable profile.
+    await manager.evaluate(async()=>{
+      await chrome.storage.local.set({freecodeDatasetUpdateFrequency:"off"});
+      const snapshot={schemaVersion:1,source:{name:"Automatic bank",url:"https://example.org/automatic",
+        origin:"Synthetic test fixture",updated:"2026-01-15",license:"Test data",frequencyUnit:"count"},
+        problems:{"daily-temperatures":{Automatic:{all:null}},"valid-parentheses":{Automatic:{all:null}}}};
+      await FreeCodeDatasetStore.replaceAutomatic(snapshot,{upstreamRevisions:{test:"fixture"}});
+    });
     await tab.goto("https://leetcode.com/problems/valid-parentheses/description/",{waitUntil:"domcontentloaded"});
     await tab.locator("#freecode-panel .bulb").click();
     await tab.getByRole("tab",{name:"Internal matches"}).click();
@@ -257,6 +264,13 @@ const {chromium} = require(process.argv[3] ? path.resolve(process.argv[3]) : "pl
     await tab.locator("#freecode-view-internal li").filter({hasText:"Thirty A"}).waitFor({state:"attached"});
     await manager.getByRole("button",{name:"Remove dataset"}).click();
     await tab.getByText("Thirty A",{exact:true}).waitFor({state:"detached"});
+    await tab.locator("#freecode-view-internal li").filter({hasText:"Automatic"}).waitFor();
+    assert.deepEqual(await manager.evaluate(async()=>{
+      const saved=await FreeCodeDatasetStore.readAutomaticSources();
+      return [saved.snapshots[0].source.name,saved.revisions.test];
+    }),["Automatic bank","fixture"]);
+    await manager.evaluate(()=>FreeCodeDatasetStore.clearAutomatic());
+    await tab.getByText("Automatic",{exact:true}).waitFor({state:"detached"});
     console.log("Dataset benchmark",JSON.stringify(await manager.evaluate(fs.readFileSync(path.join(__dirname,"../tests/dataset-profile.js"),"utf8"))));
     const bank=JSON.parse(fs.readFileSync(path.join(directory,"evidence/company-dataset.json")));
     const snapshots=bank.schemaVersion===2 ? bank.snapshots : [bank];

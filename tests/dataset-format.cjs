@@ -19,6 +19,18 @@ const recencyRows={
   "Six months":{"180d":1},
   "Year":{"365d":1}
 };
+// Window precedence is independent of property order and numeric frequency.
+const order=["30d","90d","180d","365d","olderThan180d","all"];
+for(let mask=0;mask<64;mask++){
+  const present=order.filter((_,i)=>mask & (1<<i));
+  const first=present[0];
+  const windows=Object.fromEntries(present.reverse().map(key=>[key,null]));
+  const score=first ? 5-order.indexOf(first) : 0;
+  assert.equal(FreeCodeDatasetFormat.recency(windows),score);
+  assert.equal(FreeCodeDatasetFormat.recencyInfo(windows,"2026-11").window,first || "unknown");
+  const dated=score<=1 ? score : Date.UTC(2026,10,30)-parseInt(first,10)*86400000;
+  assert.equal(FreeCodeDatasetFormat.recency(windows,"2026-11"),dated);
+}
 assert.deepEqual(global.FreeCodeDatasetFormat.rankCompanies(recencyRows,"2026-12"),[
   "Thirty A","Thirty Z","Ninety null","Six months","Year","Older listing","All only"
 ]);

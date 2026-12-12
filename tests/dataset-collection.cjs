@@ -20,4 +20,8 @@ assert.deepEqual(groups[2].companies,[
   {name:"Tie",updated:"2026-06-01"},{name:"Other",updated:"2025-01-31"}
 ],"Two snapshot months share one interval, with the latest source first");
 assert.throws(()=>FreeCodeDatasetCollection.index({schemaVersion:2,snapshots:[older,older]}),/same source/);
+assert.deepEqual(FreeCodeDatasetCollection.index({schemaVersion:2,snapshots:[older]}),
+  FreeCodeDatasetCollection.index(older),"A single source reads identically in both input formats");
+for(const snapshots of [[],Array(9).fill(older),null])
+  assert.throws(()=>FreeCodeDatasetCollection.index({schemaVersion:2,snapshots}),/between one and eight/);
 console.log("Multi-source matches retain contributing sources and rank across dated snapshots.");

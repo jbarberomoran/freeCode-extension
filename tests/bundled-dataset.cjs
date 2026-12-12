@@ -17,6 +17,7 @@ require("../extension/evidence/bundled-dataset.js");
   assert.equal(first.metadata.bundled,true);
   assert.deepEqual({...first.companies.Example},{"30d":0,all:7});
   assert.deepEqual((await global.FreeCodeBundledDataset.read("missing")).companies,{});
+  assert.deepEqual(await global.FreeCodeBundledDataset.snapshots(),[snapshot]);
   assert.equal(requests,1,"the default snapshot is loaded once per background context");
   assert.deepEqual(first.metadata,{source:snapshot.source,problems:2,companies:2,associations:3,bundled:true});
   console.log("Bundled dataset fallback validates metadata and performs indexed reads.");
