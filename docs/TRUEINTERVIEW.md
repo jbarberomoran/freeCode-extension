@@ -2,9 +2,11 @@
 
 `extension/evidence/company-dataset.json` is generated from the public
 TrueInterview index at revision
-[`19cdf69e9735a4252fa5df49018762f965c12364`](https://github.com/kevin-2023-code/Tech-Interview-Questions/tree/19cdf69e9735a4252fa5df49018762f965c12364).
+[`63d5cfe7ddd3041708a4cc13c9c814746f7c1b30`](https://github.com/kevin-2023-code/Tech-Interview-Questions/tree/63d5cfe7ddd3041708a4cc13c9c814746f7c1b30).
 The generator and dataset monitor read the [reviewed source record](../datasets/trueinterview-source.json). The generator verifies the pinned `data/questions.csv` SHA-256
-`85aa9c07105630590ab4300a30bd101510b5ff6ff02598df5adf3169f87bbcf0` before producing the asset.
+`4477e0357b30d16a7ff91d2844dfd31c39e0a39b27ece23d89b415bfe49eb390` before producing the asset.
+The snapshot date is December 8, 2026, the [last change to that CSV](https://github.com/kevin-2023-code/Tech-Interview-Questions/commit/1b28d55d8c81465bc8f2cdaa3b9d6ee46a07150e). Later repository changes leave the file unchanged. The bundled snapshot contains 534 associations across 205 problems and 75 companies.
+
 The source's `LICENSE-CONTENT.md` licenses its generated tables and company
 pages under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The source disclosure identifies the provider. Each browser package includes the
 pinned source, credit, license URL and a description of our changes in

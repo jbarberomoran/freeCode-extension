@@ -14,7 +14,7 @@ from zipfile import ZipFile
 import chrome
 
 ROOT = Path(__file__).resolve().parents[1]
-BANK_SHA256 = '414625848bbd8f7519fc10beb793514ad9f10d26811e969c0032af9311ba78ca'
+BANK_SHA256 = '29b1ee981452e0e23571d1ca03c00bd9a7ab70cb867df5da1192de80e5861b65'
 HOST = 'freeCode.app/Contents/'
 EXTENSION = HOST + 'PlugIns/freeCode Extension.appex/Contents/'
 
@@ -65,7 +65,7 @@ def verify(folder, ref):
     version = json.loads(shared['manifest.json'])['version']
     require(hashlib.sha256(shared['evidence/company-dataset.json']).hexdigest() == BANK_SHA256,
             'Public bank differs from the reviewed snapshot')
-    for token in ('© TrueInterview', 'https://creativecommons.org/licenses/by/4.0/', '19cdf69e9735a4252fa5df49018762f965c12364'):
+    for token in ('© TrueInterview', 'https://creativecommons.org/licenses/by/4.0/', '63d5cfe7ddd3041708a4cc13c9c814746f7c1b30'):
         require(token in shared['THIRD_PARTY_NOTICES.txt'].decode(), 'Incomplete attribution: ' + token)
     names = {kind: 'freeCode-' + kind + '-' + version + '.zip' for kind in ('Chrome','Safari','macOS')}
     require({p.name for p in folder.glob('*.zip')} == set(names.values()), 'Expected exactly three browser ZIPs')

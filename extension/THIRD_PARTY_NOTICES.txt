@@ -1,7 +1,7 @@
 Bundled interview data © TrueInterview
 Source: TrueInterview Tech Interview Questions
-https://github.com/kevin-2023-code/Tech-Interview-Questions/tree/19cdf69e9735a4252fa5df49018762f965c12364
-Content terms: https://github.com/kevin-2023-code/Tech-Interview-Questions/blob/19cdf69e9735a4252fa5df49018762f965c12364/LICENSE-CONTENT.md
+https://github.com/kevin-2023-code/Tech-Interview-Questions/tree/63d5cfe7ddd3041708a4cc13c9c814746f7c1b30
+Content terms: https://github.com/kevin-2023-code/Tech-Interview-Questions/blob/63d5cfe7ddd3041708a4cc13c9c814746f7c1b30/LICENSE-CONTENT.md
 License: Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
 
