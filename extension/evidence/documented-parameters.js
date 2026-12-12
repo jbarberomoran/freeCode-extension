@@ -49,9 +49,8 @@
     const prefix=match?.[0]||"";
     return {line,prefix,prior:line.slice(0,line.length-prefix.length)};
   }
-  const result=(prefix,entries)=>globalThis.FreeCodeParameters.result(prefix,entries);
-  const mute=prefix=>globalThis.FreeCodeParameters.mute(prefix);
-  const parts=text=>globalThis.FreeCodeParameters.split(String(text||""));
+  const {result,mute,split}=globalThis.FreeCodeParameters;
+  const parts=text=>split(String(text||""));
   function racketParts(text) { const output=[],current=[];let depth=0;for(const char of String(text||"")){if(char==="(")depth++;else if(char===")")depth--;if(/\s/.test(char)&&depth===0){if(current.join("").trim())output.push(current.join("").trim());current.length=0;}else current.push(char);}if(current.join("").trim())output.push(current.join("").trim());return output; }
   function bind(map,name,annotation) {
     const type=typeOf(annotation), key=String(name||"").replace(/^\$/,""), display=String(name||"");

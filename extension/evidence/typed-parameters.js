@@ -3,11 +3,7 @@
   "use strict";
   const identifier = /[A-Za-z_]\w*$/;
   const control = new Set("if else for while switch case when return throw catch try do class fun func fn def function".split(" "));
-  const empty = prefix => ({items:[], prefix:prefix || "", details:{}});
-  const tools = () => globalThis.FreeCodeParameters;
-  const split = (text,family) => tools().split(text,family);
-  const nativeResult = (prefix, signatures) => tools()?.result ? tools().result(prefix,signatures) : empty(prefix);
-  const muted = prefix => tools()?.mute ? tools().mute(prefix) : empty(prefix);
+  const {split,result,mute} = globalThis.FreeCodeParameters;
   const groups={
     java:["java"], csharp:["csharp","c#"], kotlin:["kotlin"], swift:["swift"], rust:["rust"], dart:["dart"], scala:["scala"], c:["c"], go:["go","golang"]
   };
@@ -121,35 +117,40 @@
     const pattern=new RegExp("(?:^|[;{}\\n])\\s*(?:var|val|let|final|mut|auto|(?!(?:return|if|while|for)\\b)[A-Za-z_]\\w*(?:<[^;=(){}]*>)?|struct\\s+\\w+\\s*\\*)\\s+"+name+"\\b|\\b"+name+"\\s*:=", "m");
     return pattern.test(body);
   }
-  function functionArgumentContext(line,prefix,family,parameters) {
-    const call=/\b(len|cap|append|delete|strlen|qsort|memcpy)\s*\(([^()]*)$/.exec(line.slice(0,line.length-prefix.length));
-    if(!call || (family==="c" ? !["strlen","qsort","memcpy"].includes(call[1]) : family==="go" ? !["len","cap","append","delete"].includes(call[1]) : true))return null;
-    if(/,\s*$/.test(call[2])||split(call[2],family).length>1)return null;
-    const compatible={len:new Set(["slice","map","string"]),cap:new Set(["slice"]),append:new Set(["slice"]),delete:new Set(["map"]),strlen:new Set(["string"]),qsort:new Set(["intPointer"]),memcpy:new Set(["intPointer"])}[call[1]];
-    if(!compatible || (family!=="go"&&family!=="c"))return null;
-    return parameters.filter(parameter=>compatible.has(parameter.type)).map(parameter=>parameter.name);
+  const firstArgumentTypes={
+    c:{strlen:["string"],qsort:["intPointer"],memcpy:["intPointer"]},
+    go:{len:["slice","map","string"],cap:["slice"],append:["slice"],delete:["map"]}
+  };
+  function functionArgumentContext(prior,family,parameters) {
+    const rules=firstArgumentTypes[family];
+    if(!rules)return null;
+    const call=/\b(\w+)\s*\(([^()]*)$/.exec(prior);
+    if(!call || !Object.hasOwn(rules,call[1]))return null;
+    if(/,\s*$/.test(call[2]) || split(call[2],family).length>1)return null;
+    const types=rules[call[1]];
+    return parameters.filter(parameter=>types.includes(parameter.type)).map(parameter=>parameter.name);
   }
   function suggest(language, source) {
     const family=aliases.get(String(language||"").toLowerCase());
     if(!family || typeof source!=="string")return null;
-    const code=strip(source,family); if(code===null)return muted("");
+    const code=strip(source,family); if(code===null)return mute("");
     const line=code.slice(code.lastIndexOf("\n")+1), prefix=(identifier.exec(line)||[""])[0];
     if(control.has(prefix))return null;
     const active=functionAt(code,family); if(!active)return null;
     const parameters=split(active.raw,family).map(part=>parseParameter(part,family)).filter(Boolean);
     if(!parameters.length)return null;
     const prior=line.slice(0,line.length-prefix.length);
-    const functionArgs=functionArgumentContext(line,prefix,family,parameters);
-    if(functionArgs) return nativeResult(prefix,functionArgs);
+    const functionArgs=functionArgumentContext(prior,family,parameters);
+    if(functionArgs) return result(prefix,functionArgs);
     const receiver=/([A-Za-z_]\w*)\s*(?:\?|\!)?(?:\.|->)\s*$/.exec(prior);
     if(!receiver)return null;
-    if (family!=="c" && receiver[0].includes("->"))return empty(prefix);
+    if (family!=="c" && receiver[0].includes("->"))return mute(prefix);
     const parameter=parameters.find(item=>item.name===receiver[1]);
     if(!parameter)return null;
-    if(shadowed(code,active.bodyStart,parameter.name))return empty(prefix);
-    if(!parameter.type)return empty(prefix);
-    if(family==="c" && ((receiver[0].includes("->")&&parameter.type!=="tree"&&parameter.type!=="node") || receiver[0].includes("."))) return empty(prefix);
-    return nativeResult(prefix,members[family]?.[parameter.type] || []);
+    if(shadowed(code,active.bodyStart,parameter.name))return mute(prefix);
+    if(!parameter.type)return mute(prefix);
+    if(family==="c" && ((receiver[0].includes("->")&&parameter.type!=="tree"&&parameter.type!=="node") || receiver[0].includes("."))) return mute(prefix);
+    return result(prefix,members[family]?.[parameter.type] || []);
   }
   globalThis.FreeCodeTypedParameters={suggest};
 })();
