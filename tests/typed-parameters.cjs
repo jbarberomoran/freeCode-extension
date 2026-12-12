@@ -31,6 +31,12 @@ includes("c","void solve(int* nums, int numsSize, int* returnSize) {\nqsort(nu",
 includes("c","void solve(int* nums, int numsSize, int* returnSize) {\nmemcpy(ret","returnSize");
 includes("c","void solve(const char* name, int target) {\nstrlen(na","name");
 includes("go","func solve(values []int, lookup map[string]int) {\nlen(va","values");
+assert.deepEqual(suggest("go","func solve(values []int, lookup map[string]int) {\ncap(").items,["values"]);
+assert.deepEqual(suggest("golang","func solve(values []int, lookup map[string]int) {\nlen(").items,["values","lookup"]);
+assert.equal(suggest("go","func solve(values []int) {\nqsort(va"),null);
+assert.equal(suggest("c","void solve(int* nums) {\nlen(nu"),null);
+assert.equal(suggest("c","void solve(int* nums) {\nconstructor(nu"),null);
+assert.equal(suggest("go","func solve(values []int) {\nappend(values, "),null);
 includes("go","func solve(values []int, lookup map[string]int) {\nappend(va","values");
 includes("go","func solve(values []int, lookup map[string]int) {\ndelete(lo","lookup");
 includes("go","func solve(values []map[string]int, lookup map[string]int) {\nlen(va","values");

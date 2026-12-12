@@ -5,6 +5,14 @@ require("../extension/evidence/typed-parameters.js");
 require("../extension/evidence/documented-parameters.js");
 require("../extension/evidence/language-engine.js");
 const suggest=(language,code)=>global.freeCodeLanguage.suggest(language,code).items;
+assert.deepEqual(suggest("racket","("),["map","filter","foldl","foldr","length","reverse","sort","hash-ref"],
+  "Fallback suggestions retain their order and eight-item limit");
+for(const [language,code] of [["mysql","S"],["go","app"],["php","cou"],["css","x.dis"],["c","nums.str"]])
+  assert.deepEqual(suggest(language,code),[],language+" should stay silent for "+code);
+for(const [prefix,label,cursorOffset] of [["ap","append",7],["po","pop",5]]) {
+  const result=global.freeCodeLanguage.suggest("python","items = []\nitems."+prefix);
+  assert.deepEqual(result,{prefix,items:[label],details:{[label]:{label,kind:"method",insertText:label+"()",cursorOffset}}});
+}
 assert(suggest("python","nums = []\nnums.ap").includes("append"));
 assert(suggest("python3","word = \"text\"\nword.st").includes("startswith"));
 assert(suggest("python","memo = {}\nmemo.ge").includes("get"));
