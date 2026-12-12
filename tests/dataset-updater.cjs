@@ -75,7 +75,10 @@ global.browser = {
     },
   },
 };
-global.FreeCodeBundledDataset = { snapshots: async () => [sourceA, sourceB] };
+global.FreeCodeBundledDataset = { snapshots: async options => {
+  assert.deepEqual(options,{updatesOnly:true},"Pinned release snapshots must never enter scheduled downloads");
+  return [sourceA, sourceB];
+} };
 global.FreeCodeDatasetStore = {
   async readAutomaticSources() {
     return cached;

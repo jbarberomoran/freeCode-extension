@@ -271,14 +271,22 @@ async function runProbe(page, script, {ready="nativeInserted", timeout=20_000, i
     const bank=JSON.parse(fs.readFileSync(path.join(directory,"evidence/company-dataset.json")));
     const snapshots=bank.schemaVersion===2 ? bank.snapshots : [bank];
     const slugs=new Set(snapshots.flatMap(snapshot=>Object.keys(snapshot.problems)));
-    const slug=slugs.has("two-sum") ? "two-sum" : slugs.values().next().value;
-    const example=require("./bank-expectations.cjs").fromDocument(bank,slug);
-    await tab.goto("https://leetcode.com/problems/"+slug+"/description/",{waitUntil:"domcontentloaded"});
-    const bankProbe=fs.readFileSync(path.join(__dirname,"../tests/webkit/bank.js"),"utf8")
-      .replace("FREECODE_BANK_CASE",()=>JSON.stringify(example));
-    const check=await runProbe(tab,bankProbe);
-    assert(check.nativeInserted,"Bundled source missing after clearing import: "+JSON.stringify({expected:example,actual:check}));
-    console.log("Bundled bank and question-mark attribution",check);
+    const first=slugs.has("two-sum") ? "two-sum" : slugs.values().next().value;
+    const live=snapshots.filter(part=>!part.bundledOnly);
+    for (const slug of new Set([first,"merge-intervals","insert-interval"])) {
+      if (!slugs.has(slug)) continue;
+      // Model a previous install with only its one-source automatic cache saved.
+      if (slug==="merge-intervals" && live.length===1 && snapshots.length>1)
+        await manager.evaluate(snapshot=>FreeCodeDatasetStore.replaceAutomatic(snapshot),live[0]);
+      const example=require("./bank-expectations.cjs").fromDocument(bank,slug);
+      await tab.goto("https://leetcode.com/problems/"+slug+"/description/",{waitUntil:"domcontentloaded"});
+      const bankProbe=fs.readFileSync(path.join(__dirname,"../tests/webkit/bank.js"),"utf8")
+        .replace("FREECODE_BANK_CASE",()=>JSON.stringify(example));
+      const check=await runProbe(tab,bankProbe);
+      assert(check.nativeInserted,"Bundled source missing after clearing import: "+JSON.stringify({expected:example,actual:check}));
+      console.log("Bundled bank and question-mark attribution",slug,check.companies,check.sources);
+    }
+    await manager.evaluate(()=>FreeCodeDatasetStore.clearAutomatic());
     console.log("Local file import, previous snapshot retention, company-only rows and removal passed.");
     if (process.argv[4]) {
       await webSearchToggle.click();

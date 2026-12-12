@@ -21,6 +21,8 @@ jobs:
         run: npm ci --prefix ci/browser-tests
       - name: Check extension scripts
         run: find extension -name '*.js' -print0 | xargs -0 -n 1 node --check
+      - name: Prepare the four-source public bank
+        run: python3 scripts/prepare-company-libraries.py
       - name: Run regression tests
         run: node scripts/test.cjs
       - name: Verify the public company bank

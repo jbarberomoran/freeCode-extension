@@ -36,6 +36,9 @@ with tempfile.TemporaryDirectory() as tmp:
     tests=[("panel.js", "daily-temperatures"), ("toggles.js", "daily-temperatures"),
            ("editor.js", "daily-temperatures"),
            ("catalog-match.js", "lru-cache"), ("dataset.js", None), ("libraries.js",None), ("bank.js",bank_slug)]
+    for slug in ("merge-intervals", "insert-interval"):
+        if slug in slugs and slug != bank_slug:
+            tests.append(("bank.js",slug))
     if args.toggles_only: tests=[("toggles.js","daily-temperatures")]
     for test, slug in tests:
         if (args.editor_only and test != "editor.js") or (args.dataset_only and test not in ("dataset.js","libraries.js")):
@@ -44,7 +47,7 @@ with tempfile.TemporaryDirectory() as tmp:
         script = probe.read_text()
         if test == "bank.js":
             example=json.loads(subprocess.check_output(["node",root / "scripts/bank-expectations.cjs",
-                                                         resources / "evidence/company-dataset.json",bank_slug],text=True))
+                                                         resources / "evidence/company-dataset.json",slug],text=True))
             script=script.replace("FREECODE_BANK_CASE",json.dumps(example))
             slug=None  # Start in the private options view before navigating to the bank problem.
         if test == "editor.js":

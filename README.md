@@ -24,17 +24,26 @@ Confidence describes available public evidence. It does not establish that a com
 
 ## Company datasets
 
-In the extension options, open **Company data updates → Check for updates** and choose **Daily** (default), **Weekly**, or **Off**. freeCode checks the sources bundled with your installation. Public builds check TrueInterview. Personal builds that bundle all four sources check all four repositories.
+freeCode bundles a reviewed, pinned local index from four sources. The index contains 3,468 problems, 692 companies, and 19,538 distinct company/problem listings at the bundled revisions. The source disclosure in **Internal matches** lists only the sources that contributed to the current problem.
 
-Choose **Add local sources** to combine authorized local files with the built-in bank. Select a freeCode JSON export or the reviewed GitHub `.tar.gz` archives for liquidslr, snehasishroy and Kdmeenaa. Pick all desired files in one selection. freeCode checks each archive locally, merges overlapping companies once and keeps built-in updates active. It never uploads the files.
+In the extension options, open **Company data updates → Check for updates** and choose **Daily** (default), **Weekly**, or **Off**. The scheduled check refreshes TrueInterview. The other three source snapshots are refreshed during a reviewed build or release, then shipped in the next package. All four sources remain available offline after installation.
+
+Choose **Add local sources** to combine additional local files with the built-in bank. Select a freeCode JSON export or the reviewed GitHub `.tar.gz` or `.tgz` archives for liquidslr, snehasishroy and Kdmeenaa. Pick all desired files in one selection. Sources already bundled are deduplicated. freeCode checks each archive locally and never uploads the files.
 
 **Use only imported data** keeps the original replacement behavior, including on problems missing from the import. Existing imports retain this setting after upgrading. Removing either type of import restores the latest successful automatic update or the bundled bank.
 
 The bulb preloads local evidence when a problem opens. Web searches require a click on **Search web matches** or an explicit opt-in to **Auto web search**. Select **Internal matches** to see the companies listed for the current LeetCode slug. Each reporting window appears once, from shortest to longest. A window refers to its source snapshot. Companies from different snapshots share the same interval heading, with their snapshot months beside their names. When the month is shared, it appears once in the heading. All-time listings have their own group. Click **?** in this tab to see the contributing datasets.
 
-Public releases include a bank derived from TrueInterview’s licensed tables. Its associations are matched by reviewed title correspondence. A bank listing describes what the dataset records. The **Web matches** tab independently shows exact or related public interview accounts. [TrueInterview attribution, coverage and mapping](docs/TRUEINTERVIEW.md)
+Public releases include the four-source index listed below. TrueInterview’s associations are matched by reviewed title correspondence. A bank listing describes what its dataset records. The **Web matches** tab independently shows exact or related public interview accounts.
 
-The public packages include the three optional source identifiers and checksums. The reviewed revisions provide no explicit redistribution license for the CSV data, so those rows stay outside public packages. Only use data you are authorized to use. [Source audit](docs/DATASETS.md) · [Add local sources](docs/DATASET-IMPORT.md)
+| Bundled source | Snapshot date |
+| --- | --- |
+| [TrueInterview public interview index](https://github.com/kevin-2023-code/Tech-Interview-Questions/tree/63d5cfe7ddd3041708a4cc13c9c814746f7c1b30) | December 8, 2026 |
+| [liquidslr/leetcode-company-wise-problems](https://github.com/liquidslr/leetcode-company-wise-problems/tree/2b71796266751b4736a7ef180efb6847879166ee) | October 20, 2026 |
+| [snehasishroy/leetcode-companywise-interview-questions](https://github.com/snehasishroy/leetcode-companywise-interview-questions/tree/e095c259cfd036e3ddb6886e84d7075c2faac477) | July 12, 2026 |
+| [Kdmeenaa/leetcode-company-wise-problems](https://github.com/Kdmeenaa/leetcode-company-wise-problems/tree/27d1159b396ed3ec4e778cf529782e48bbd60206) | August 27, 2026 |
+
+Distribution of the three additional snapshots is pending review. The [third-party notices](extension/THIRD_PARTY_NOTICES.txt) record the source revisions and terms separately from the MIT software license. [TrueInterview attribution, coverage and mapping](docs/TRUEINTERVIEW.md) · [source audit](docs/DATASETS.md) · [data and import details](docs/DATASET-IMPORT.md)
 
 ## Chrome installation
 

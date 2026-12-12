@@ -21,7 +21,7 @@ Start with `extension/manifest.json`. Its script lists define the load order for
 | LeetCode page | `cpp-native.js` attaches to Monaco. The C++ engine and language-specific parameter parsers return local suggestions. | `node tests/monaco.cjs` |
 | Isolated content script | `panel.js` mounts the bulb on problem and contest routes. `evidence/ui.js` owns both tabs. `setting-sync.js` reconciles rapid edits with storage. | `node tests/setting-sync.cjs` |
 | Background | `evidence/background.js` checks the sender, serializes autocomplete writes, coalesces searches by slug and selects the active bank. | `node tests/evidence.cjs` |
-| Options and background | `evidence/dataset-store.js` keeps imports and automatic snapshots in separate IndexedDB stores. The updater checks packaged sources only. Locally selected archives use the packaged hash registry. | `node tests/dataset-updater.cjs` |
+| Options and background | `evidence/dataset-store.js` keeps imports and automatic snapshots in separate IndexedDB stores. The updater checks TrueInterview on the selected schedule. The other three bundled snapshots change only with a reviewed build or release. Locally selected archives use the packaged hash registry. | `node tests/dataset-updater.cjs` |
 
 The intentional legacy names are part of the on-device format. All languages use `jbcodeCppEnabled`. The catalog reads both `jbcodeStrong:` and `freecodeStrong:` discoveries. Renaming those keys requires a migration.
 
@@ -30,7 +30,7 @@ Web searches start on a trusted click or after opt-in. Concurrent requests for a
 ## Prerequisites
 
 - Node.js 22 for the test suite
-- Python 3 for release packaging
+- Python 3 for release packaging and curl for the first download of the pinned archives
 - Xcode 27 and macOS for the Safari host app (the project uses the Xcode 27 project format)
 - Chrome for an unpacked development extension
 - Safari for manual extension testing
@@ -41,10 +41,11 @@ The runtime ships without npm dependencies. Run the commands below from the repo
 
 ### Local regression tests
 
+    python3 scripts/prepare-company-libraries.py
     node scripts/test.cjs
     node tests/public-bank/check.cjs
 
-The first command runs the unit and integration tests, including offline CSV conversion. The second checks the reviewed public bank, attribution and title map. The packaged worker and browser tests below run separately.
+The generator writes the ignored combined company index from the tracked TrueInterview base and the three reviewed pinned snapshots. From a fresh checkout it obtains the pinned archives during preparation. Pass `--archives DIR` to use reviewed `owner.tar.gz` archives instead. `scripts/chrome.py` and `scripts/release.py` run it automatically before their public-bank checks, so invoke it directly only when reviewing data changes. Do not commit the generated file. The test commands check the reviewed combined bank, attribution and title map. The packaged worker and browser tests below run separately.
 
 ### Packaged Chrome extension
 
@@ -81,7 +82,7 @@ Edit the public reports in `extension/evidence/reports.js`. The Web matches tab 
 
 ## Build a release
 
-For a new release, update `extension/manifest.json` and the shared `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` settings in the Xcode project. Both Safari targets inherit these values. The packager checks that the app and browser versions agree and refuses to overwrite an existing version.
+For a new release, update `extension/manifest.json` and the shared `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` settings in the Xcode project. Both Safari targets inherit these values. The packager checks that the app and browser versions agree, regenerates the combined company index, runs the public-bank checks, and refuses to overwrite an existing version.
 
 Use the [verification steps](#verify) for local developer builds.
 
@@ -126,7 +127,7 @@ Avoid generic keyword floods. freeCode should remain silent when it cannot infer
 
 ## Evidence changes
 
-Reviewed reports require the original public URL, company, LeetCode problem slug, exact or variant designation, and source attribution. Do not copy article text into the repository. Do not add company tags from paid products, private datasets, or unsourced reposts.
+Reviewed reports require the original public URL, company, LeetCode problem slug, exact or variant designation, and source attribution. Do not copy article text into the repository. Do not add web-evidence catalog tags from paid products, private datasets, or unsourced reposts.
 
 Live search can discover high-confidence exact matches. Those discoveries remain in local extension storage and are not written back into the repository automatically.
 
@@ -134,7 +135,7 @@ Live search can discover high-confidence exact matches. Those discoveries remain
 
 1. Run `node scripts/test.cjs`.
 2. Run `node tests/public-bank/check.cjs`.
-3. Build the public packages, run the packaged Chrome and WebKit tests, and verify the exact final archives before upload.
+3. Build the public packages, which regenerate the combined index, then run the packaged Chrome and WebKit tests and verify the exact final archives before upload.
 4. Install the generated Chrome and Safari packages locally.
 5. Check the lightbulb, both matches tabs, the source disclosure, autocomplete slider, and a non-C++ completion on a LeetCode problem.
 
@@ -144,14 +145,16 @@ Use a feature branch for each change and push work in progress to GitHub. Open a
 
 ## Dataset integration and updates
 
-The base is the last successful automatic update or the bundled bank. An explicit supplemental import merges the two indexed rows for the requested slug at read time. That keeps later base updates visible. A replacement import, including every legacy import, overrides the entire base even when a problem has no matches. The picker sets the mode in IndexedDB. An imported document cannot choose it. Source revisions and the last checked GitHub heads are stored separately so documentation-only changes do not cause repeated downloads.
+The base is the bundled four-source index, or the last successful TrueInterview update combined with the same three pinned source snapshots. An explicit supplemental import merges the two indexed rows for the requested slug at read time. That keeps later TrueInterview updates visible. A replacement import, including every legacy import, overrides the entire base even when a problem has no matches. The picker sets the mode in IndexedDB. An imported document cannot choose it. Source revisions and the last checked GitHub head are stored separately so documentation-only changes do not cause repeated downloads.
 
 The dataset manager validates the selected snapshots, indexes their union by problem and company name (ignoring case and common word separators across sources), and replaces records in an extension-origin IndexedDB transaction. The primary key is the canonical problem slug. One read-only transaction fetches the metadata and that slug's companies, contributing sources and recency scores. The newest supported lower bound across snapshots selects the evidence for each company. Each reporting interval appears once. Within an interval, newer source dates appear first, with alphabetical ties. A local change marker invalidates already open panels after a successful replacement or deletion. CSV parsing and file validation run outside the LeetCode editor. No imported data enters the autocomplete scripts.
 
-The browser update preference is stored under `freecodeDatasetUpdateFrequency`. New installations use a daily interval. Weekly checks and disabling automatic checks are available in the extension options. A browser that missed its scheduled check can catch up when its background process starts. The local bank stays available while the updater validates a revision.
+The browser update preference is stored under `freecodeDatasetUpdateFrequency`. New installations use a daily interval. Weekly checks and disabling automatic checks are available in the extension options. This setting applies to TrueInterview only. A browser that missed its scheduled check can catch up when its background process starts. The local bank stays available while the updater validates a revision.
 
-Run `python3 scripts/watch-datasets.py --check` to compare the audited CSV and license files against current upstream trees. The scheduled workflow performs this read-only check on Mondays. A change that affects data or licensing requires review. A code-only or README-only commit does not flag a data refresh. After reviewing the data and rights, record the exact commit and SHA-256 of the decompressed GitHub source TAR in `extension/evidence/upstreams.json`. Recheck the import against a known snapshot. This file contains only source metadata and hashes. For the bundled TrueInterview source, review the license, title mappings and generated index before updating `datasets/trueinterview-source.json`. A failed network request counts as an incomplete check.
+Run `python3 scripts/watch-datasets.py --check` to compare the audited CSV and source files against current upstream trees. The scheduled workflow performs this read-only check on Mondays. A change that affects data or stated source terms requires review. A code-only or README-only commit does not flag a data refresh. For each reviewed company-tag source, record the exact commit and SHA-256 of the decompressed GitHub source TAR in `extension/evidence/upstreams.json`, then regenerate the combined index with `python3 scripts/prepare-company-libraries.py`. For TrueInterview, review its CC BY attribution, title mappings and generated base before updating `datasets/trueinterview-bank.json`. A failed network request counts as an incomplete check.
 
-For authorized source material, regenerate a snapshot with the offline converter and validate it before importing. Keep its original attribution, the date the data represents and a source URL pointing to the reviewed version. The source's last commit may have changed only documentation.
+The generated file is pinned by its exact SHA-256 in `datasets/company-bank.sha256`. When changing sources, run `node scripts/assemble-bank.cjs DIR > .build/candidate.json` with the three reviewed `owner.tar.gz` files in `DIR` and an existing `.build/` directory. Inspect the resulting rows, dates, attribution and overlap. Only after review, record the digest of that file, update the expected coverage in `tests/public-bank/check.cjs`, and rerun the generator with `--archives DIR`. The standard build reuses a verified file when its digest already matches.
 
-An approved source can be enabled by adding `datasets/approved.json` in a reviewed PR. It contains `repository`, a 40-character `revision`, a `permissionUrl` documenting rights to the data, an optional `csvDirectory`, and the import format's `source` object. Use a source URL pinned to that revision. The workflow checks out that commit, processes only local company CSV files, validates the resulting JSON, and uploads the importable artifact. It never advances the approved commit automatically. The optional CSV registry has no approved upstream. The public release uses the separately licensed TrueInterview index. See [its generation notes](TRUEINTERVIEW.md).
+For an additional reviewed source, regenerate a snapshot with the offline converter and validate it before importing. Keep its original attribution, the date the data represents and a source URL pointing to the reviewed version. The source's last commit may have changed only documentation.
+
+A reviewed source can be added through `datasets/approved.json` in a reviewed PR. It contains `repository`, a 40-character `revision`, a required HTTPS `permissionUrl`, an optional `csvDirectory`, and the import format's `source` object. Use a source URL pinned to that revision. The workflow checks out that commit, processes only local company CSV files, validates the resulting JSON, and uploads the importable artifact. It never advances the approved commit automatically. The four bundled sources are documented in [DATASETS.md](DATASETS.md); see [TrueInterview generation notes](TRUEINTERVIEW.md) for its distinct CC BY component.

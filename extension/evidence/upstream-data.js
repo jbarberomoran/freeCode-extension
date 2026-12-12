@@ -122,12 +122,12 @@
     const digest = await crypto.subtle.digest("SHA-256", bytes);
     return Array.from(new Uint8Array(digest),byte => byte.toString(16).padStart(2,"0")).join("");
   }
-  async function localArchive(file) {
+  async function localArchive(file, sources) {
     // Match the complete, decompressed GitHub archive before reading any CSV.
     // The filename and archive headers are not evidence of origin.
     const bytes = await archiveBytes(new Response(file), 16 * 1024 * 1024);
     const checksum = await sha256(bytes);
-    const entry = (await libraries()).find(item => item.tarSha256 === checksum);
+    const entry = (sources || await libraries()).find(item => item.tarSha256 === checksum);
     if (!entry) throw new Error("This file does not match a reviewed archive. Check its revision or import a JSON snapshot.");
     return {
       schemaVersion:1,
@@ -135,7 +135,7 @@
         name:entry.repository,
         url:"https://github.com/" + entry.repository + "/tree/" + entry.reviewed,
         origin:entry.origin, updated:entry.date, frequencyUnit:entry.unit,
-        license:"Private local copy. No dataset redistribution license identified.",
+        license:"See THIRD_PARTY_NOTICES.txt for source terms.",
       },
       problems:historical(tarFiles(bytes),entry.unit),
     };

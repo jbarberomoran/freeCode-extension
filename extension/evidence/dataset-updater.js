@@ -67,7 +67,7 @@
       throw new Error("No approved dataset updater is available.");
 
     // Only the packaged bank decides which sources to check. Imports stay local.
-    const snapshots = await globalThis.FreeCodeBundledDataset.snapshots();
+    const snapshots = await globalThis.FreeCodeBundledDataset.snapshots({updatesOnly:true});
     const cached = await globalThis.FreeCodeDatasetStore.readAutomaticSources();
     const byKey = new Map((cached.snapshots || []).map(item => [sourceKey(item), item]));
     const checks = await Promise.all(snapshots.map(async snapshot => {

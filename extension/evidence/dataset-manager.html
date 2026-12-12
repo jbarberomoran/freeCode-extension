@@ -8,11 +8,11 @@
 <header><small>freeCode</small><h1>Company data</h1><p class="lede">Manage the company matches stored in this browser.</p></header>
 <p class="resources"><a href="https://github.com/jbarberomoran/freeCode-extension/blob/main/docs/DATASET-IMPORT.md" target="_blank" rel="noopener noreferrer">Dataset format and CSV conversion</a><span aria-hidden="true">·</span><a href="../THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener noreferrer">Third-party notices</a></p>
 <section class="card" aria-labelledby="updates"><h2 id="updates">Company data updates</h2>
-<div class="setting"><div><label for="update-frequency">Check for updates</label><p class="hint" id="update-hint">Refreshes the built-in sources. Imported files stay on this device.</p></div>
+<div class="setting"><div><label for="update-frequency">Check for updates</label><p class="hint" id="update-hint">Checks TrueInterview. The other three built-in sources update with freeCode releases. Imported files stay on this device.</p></div>
 <div class="frequency-control"><select id="update-frequency" aria-describedby="update-hint update-status" disabled><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="off">Off</option></select></div></div>
 <p id="update-status" class="status subtle" role="status" aria-live="polite"></p></section>
 <section class="card" aria-labelledby="import-title"><h2 id="import-title">Add company sources</h2>
-<p class="hint" id="libraries-hint">Combine a freeCode JSON file or reviewed .tar.gz archives from liquidslr, snehasishroy and Kdmeenaa with the built-in data. Overlapping companies appear once.</p>
+<p class="hint" id="libraries-hint">TrueInterview, liquidslr, snehasishroy and Kdmeenaa are included. Add other freeCode JSON sources here. Overlapping companies appear once.</p>
 <input class="file-input" type="file" id="libraries" multiple accept=".json,.tar.gz,.tgz,.gz,application/json,application/gzip,application/x-gzip" aria-describedby="libraries-hint limits" disabled><label class="file-label" for="libraries">Add local sources</label>
 <p class="hint" id="limits">Select all your files together. Each import replaces your previous selection. Use only data you have permission to use. Up to eight datasets, 20 MiB total.</p>
 <details><summary>Use only imported data</summary>

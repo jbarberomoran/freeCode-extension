@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -22,6 +23,10 @@ def fail(message: str) -> None:
     raise SystemExit(f"chrome-package: {message}")
 
 
+def prepare_bank() -> None:
+    subprocess.run([sys.executable, ROOT / "scripts/prepare-company-libraries.py"], check=True)
+
+
 def chrome_manifest(source: dict) -> dict:
     result = {key: value for key, value in source.items() if key != "background"}
     result["background"] = {"service_worker": "service-worker.js", "type": "classic"}
@@ -30,7 +35,7 @@ def chrome_manifest(source: dict) -> dict:
 
 def verify_tree(stage: Path, manifest: dict, worker_scripts: list[str]) -> None:
     required = {manifest["options_ui"]["page"], *manifest["icons"].values(), *worker_scripts,
-                "service-worker.js"}
+                "service-worker.js", "evidence/company-dataset.json", "THIRD_PARTY_NOTICES.txt"}
     for entry in manifest["content_scripts"]:
         required.update(entry.get("js", []))
         required.update(entry.get("css", []))
@@ -99,6 +104,8 @@ def create(version: str, destination: Path = RELEASE) -> tuple[Path, Path]:
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         fail("usage: chrome-package.py VERSION")
+    prepare_bank()
+    subprocess.run(["node", ROOT / "tests/public-bank/check.cjs"], check=True)
     directory, zip_path = create(sys.argv[1])
     print(directory)
     print(zip_path)

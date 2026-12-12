@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 from archive import archive
-from chrome import create, write_resource_zip
+from chrome import create, prepare_bank, write_resource_zip
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -82,6 +82,7 @@ def build(*, production=False, signing_identity=None, team_id=None, notary_profi
         signing_identity, team_id, notary_profile = _production_identity(signing_identity, team_id, notary_profile)
     build_dir = ROOT / ".build"
     build_dir.mkdir(exist_ok=True)
+    prepare_bank()
     subprocess.run(["node", ROOT / "scripts/test.cjs"], check=True)
     subprocess.run(["node", ROOT / "tests/public-bank/check.cjs"], check=True)
     for script in extension.rglob("*.js"):

@@ -29,7 +29,7 @@ def convert(checkout, output):
                     "--source-name", source, "--source-url", "https://github.com/" + source + "/tree/" + revision,
                     "--updated", reviewed["date"], "--origin", reviewed["origin"],
                     "--frequency-unit", reviewed["unit"],
-                    "--license", "Private local copy. No dataset redistribution license identified."], check=True)
+                    "--license", "No dataset redistribution license identified."], check=True)
 
 
 if __name__ == "__main__":

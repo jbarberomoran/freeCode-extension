@@ -28,7 +28,7 @@
     const imported=await globalThis.FreeCodeDatasetStore.read(slug);
     if (imported.metadata && !imported.metadata.supplemental) return imported;
     const automatic=await globalThis.FreeCodeDatasetStore.readAutomatic(slug);
-    const base=automatic.metadata ? automatic : await globalThis.FreeCodeBundledDataset.read(slug);
+    const base=await globalThis.FreeCodeBundledDataset.read(slug,automatic);
     return imported.metadata ? globalThis.FreeCodeDatasetCollection.alongside(imported,base) : base;
   }
   async function lookup(input, {force = false} = {}) {
