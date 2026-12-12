@@ -97,14 +97,17 @@
     });
   }
 
+  const webMessages = {
+    local:"No local web matches found yet.",
+    searching:"Searching public interview reports…",
+    complete:"No company matches found yet.",
+    failed:"Company matches are currently unavailable."
+  };
   function mountDeskEvidence(container, slug, footer) {
     if (!container || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug || "")) return {setPanelOpen(){},dispose(){}};
     let active = true;
     let panelOpen = false;
-    let emptyMessage = "No local web matches found yet.";
-    let webSearchEnabled = false;
-    let searchedThisProblem = false;
-    let webLookupPending = false;
+    let webStatus = "local";
     const catalog = globalThis.FreeCodeCatalog;
     let results = globalThis.FreeCodeEvidenceClassifier.summarize(catalog.reviewed(slug));
     let discoveries = [];
@@ -161,7 +164,7 @@
     footer.append(webToggle);
     const search=element("button","Search web matches","desk-evidence__search-button");
     search.type="button";
-    search.onclick=event=>{ if (event.isTrusted && !webSearchEnabled) lookupWeb(true); };
+    search.onclick=event=>{ if (event.isTrusted && !webSearchSetting.value) lookupWeb(true); };
     root.append(bar,info,views.web.pane,views.internal.pane);
 
     function updateHelp() {
@@ -191,17 +194,18 @@
         tab.tabIndex=id===key ? 0 : -1;
         pane.hidden=id!==key;
       }
-      if (id === "internal" && panelOpen) readDataset();
       if (id === "web") {
         clearInternal();
-        if (panelOpen) readCatalog();
+        if (panelOpen) readDiscoveries();
+      } else {
+        updateHelp();
+        readDataset();
       }
-      updateHelp();
     }
     help.onclick=()=>{info.hidden=!info.hidden;updateHelp();};
     select(selected);
 
-    function render() {
+    function render(autoSearch=webSearchSetting.value) {
       const pane=views.web.pane;
       const groups=catalog.mergeGroups(results,discoveries);
       const previous=new Map([...pane.querySelectorAll("details")].map(card=>[card.dataset.company,card]));
@@ -211,23 +215,18 @@
           ["Variant","Named problem"].includes(item.match) && safeUrl(item.url));
         if(sources.length)cards.push(companyCard(group,sources,previous.get(group.company)));
       }
-      if(!cards.length && !webLookupPending){
+      const pending=webStatus==="searching";
+      if(!cards.length || pending){
         const state=pane.querySelector("[role=status]") || element("p","","desk-evidence__state");
         state.setAttribute("role","status");
-        state.textContent=emptyMessage;
+        state.textContent=webMessages[webStatus];
         cards.push(state);
       }
-      if (webLookupPending) {
-        const state=element("p","Searching public interview reports…","desk-evidence__state");
-        state.setAttribute("role","status");
-        cards.push(state);
-      }
-      search.disabled=webLookupPending;
-      reconcile(pane,webSearchEnabled ? cards : [search,...cards]);
-      updateHelp();
+      search.disabled=pending;
+      reconcile(pane,autoSearch ? cards : [search,...cards]);
     }
 
-    async function readCatalog() {
+    async function readDiscoveries() {
       const revision = ++storageRevision;
       try {
         const saved = await catalog.discoveries(slug);
@@ -269,15 +268,15 @@
 
     function onStorage(changes, area) {
       if (area==="local" && Object.hasOwn(changes,"freecodeDatasetRevision")) readDataset();
-      if (area === "local" && Object.keys(changes).some(key=>catalog.isDiscoveryKey(key,slug))) readCatalog();
+      if (area === "local" && Object.keys(changes).some(key=>catalog.isDiscoveryKey(key,slug))) readDiscoveries();
     }
 
     function applyWebSearchPreference(value,{committed=true}={}) {
-      webSearchEnabled=value;
-      webToggle.setAttribute("aria-checked",String(webSearchEnabled));
+      webToggle.setAttribute("aria-checked",String(value));
       webToggle.title="Search public reports automatically when you visit a problem";
-      if (committed && webSearchEnabled && !searchedThisProblem) lookupWeb();
-      else render();
+      // The initial value is painted synchronously, before create() returns.
+      if (committed && value && webStatus==="local") lookupWeb();
+      else render(value);
     }
     const webSearchSetting=globalThis.FreeCodeSettingSync.create({
       api,key:"freecodeWebSearchEnabled",defaultValue:false,normalize:value=>value===true,
@@ -292,9 +291,8 @@
       if(event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); setWebSearch(event.key === "ArrowRight"); }
     };
     async function lookupWeb(force=false) {
-      if (webLookupPending) return;
-      searchedThisProblem=true;
-      webLookupPending=true;
+      if (webStatus==="searching") return;
+      webStatus="searching";
       render();
       try {
         const result = await api.runtime.sendMessage({type:"freecode:evidence", force, problem:{slug, title:pageTitle()}});
@@ -304,11 +302,10 @@
           throw new Error("Lookup unavailable");
         }
         results = result.groups;
-        emptyMessage = "No company matches found yet.";
+        webStatus="complete";
       } catch {
-        emptyMessage = "Company matches are currently unavailable.";
+        webStatus="failed";
       }
-      webLookupPending=false;
       if (active) render();
     }
     function pageTitle() {
@@ -324,7 +321,7 @@
         panelOpen=value === true;
         if (!panelOpen) { clearInternal(); return; }
         if (selected === "internal") readDataset();
-        else readCatalog();
+        else readDiscoveries();
       },
       dispose() { active = false; webSearchSetting.dispose(); api.storage.onChanged.removeListener(onStorage); container.replaceChildren(); webToggle.remove(); }
     };

@@ -1,21 +1,18 @@
 (() => {
   "use strict";
   const api=globalThis.browser || globalThis.chrome;
-  const key="jbcodeCppEnabled";
-  let enabled=true, session, route="", keepOpen=false;
-  function apply(value) {
-    enabled=value;
-    document.documentElement.dataset.freecodeSuggestions=value?"on":"off";
-    session?.paint();
-  }
+  let session, route="", keepOpen=false;
   const autocomplete=globalThis.FreeCodeSettingSync.create({
-    api,key,defaultValue:true,normalize:value=>value!==false,
+    api,key:"jbcodeCppEnabled",defaultValue:true,normalize:value=>value!==false,
     write:async value=>{
       const reply=await api.runtime.sendMessage({type:"freecode-set-autocomplete",enabled:value});
       if(!reply || reply.enabled!==value)throw new Error("Autocomplete setting was not saved.");
       return reply;
     },
-    apply:value=>apply(value)
+    apply(value) {
+      document.documentElement.dataset.freecodeSuggestions=value?"on":"off";
+      session?.paint();
+    }
   });
   autocomplete.load();
 
@@ -43,6 +40,8 @@
     const host=document.createElement("div");
     host.id="freecode-panel";
     const root=host.attachShadow({mode:"open"});
+    const lifetime=new AbortController();
+    const {signal}=lifetime;
     const appearance=matchMedia("(prefers-color-scheme: dark)");
     function followTheme() {
       const themeElements=[document.documentElement,document.body].filter(Boolean);
@@ -59,7 +58,7 @@
     const observer=new MutationObserver(followTheme);
     for(const el of [document.documentElement,document.body].filter(Boolean))
       observer.observe(el,{attributes:true,attributeFilter:["class","data-theme","data-color-mode"]});
-    appearance.addEventListener("change",followTheme);
+    appearance.addEventListener("change",followTheme,{signal});
 
     const element=(tag,text,parent,cls)=>{
       const el=document.createElement(tag);
@@ -93,8 +92,7 @@
     const track=element("span","",toggle,"track");
     track.setAttribute("aria-hidden","true");
     function paint() {
-      const on=enabled===true;
-      toggle.disabled=false;
+      const on=autocomplete.value;
       toggle.setAttribute("aria-checked",String(on));
       bulb.title="freeCode \u00b7 Autocomplete "+(on?"on":"off");
       glyph.style.setProperty("--bulb-url",`url("${api.runtime.getURL("icons/bulb-"+(on?"on":"off")+".svg")}")`);
@@ -104,13 +102,13 @@
     }
     let drag=null, ignoreClick=false;
     toggle.onclick=()=>{
-      if(!ignoreClick)setAutocomplete(!enabled);
+      if(!ignoreClick)setAutocomplete(!autocomplete.value);
       ignoreClick=false;
     };
     track.onpointerdown=event=>{
       if(!event.isPrimary || event.button!==0)return;
       ignoreClick=false;
-      drag={id:event.pointerId,start:event.clientX,offset:enabled?1:0};
+      drag={id:event.pointerId,start:event.clientX,offset:autocomplete.value?1:0};
       track.setPointerCapture(event.pointerId);
     };
     track.onpointermove=event=>{
@@ -186,19 +184,24 @@
     function outside(event) {
       if(keepOpen && !event.composedPath().includes(host))open(false,false);
     }
-    document.addEventListener("pointerdown",outside,true);
+    document.addEventListener("pointerdown",outside,{capture:true,signal});
     root.addEventListener("keydown",e=>{
       if(e.key==="Escape" && keepOpen){open(false);e.preventDefault();}
       e.stopPropagation();
     });
     root.addEventListener("keyup",e=>e.stopPropagation());
-    window.addEventListener("resize",positionPanel);
-    window.addEventListener("scroll",positionPanel,true);
-    window.visualViewport?.addEventListener("resize",positionPanel);
-    window.visualViewport?.addEventListener("scroll",positionPanel);
+    window.addEventListener("resize",positionPanel,{signal});
+    window.addEventListener("scroll",positionPanel,{capture:true,signal});
+    window.visualViewport?.addEventListener("resize",positionPanel,{signal});
+    window.visualViewport?.addEventListener("scroll",positionPanel,{signal});
     paint();place();
     document.dispatchEvent(new Event("freecode-discover-cpp"));
-    return {paint,place,dispose(){evidenceSession?.dispose();window.removeEventListener("resize",positionPanel);window.removeEventListener("scroll",positionPanel,true);window.visualViewport?.removeEventListener("resize",positionPanel);window.visualViewport?.removeEventListener("scroll",positionPanel);document.removeEventListener("pointerdown",outside,true);observer.disconnect();appearance.removeEventListener("change",followTheme);host.remove();}};
+    return {paint,place,dispose(){
+      lifetime.abort();
+      observer.disconnect();
+      evidenceSession.dispose();
+      host.remove();
+    }};
   }
   function sync() {
     const slug=location.pathname.match(/^\/(?:contest\/[\w-]+\/)?problems\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/|$)/)?.[1] || "";
