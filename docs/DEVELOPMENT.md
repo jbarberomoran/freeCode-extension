@@ -58,6 +58,8 @@ The generator writes the ignored combined company index from the tracked TrueInt
     node tests/chrome-worker.cjs "$chrome"
     node scripts/test-chrome.cjs "$chrome" "$qa/playwright-core" "$qa/monaco-editor/min/vs"
 
+The lockfile selects DOMPurify 3.5.1 for the npm dependency. Monaco 0.58.0 also inlines a separate 3.4.17 copy in its prebuilt AMD test fixture. The npm override cannot change that copy. Serve this fixture only to isolated tests with the repository's synthetic inputs. The tests do not enable template sanitization. Neither Monaco nor DOMPurify belongs in a browser package. Recheck the [upstream advisory](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j) and the prebuilt copy at the next Monaco upgrade.
+
 The final command uses a disposable headless Chrome profile with local Monaco, blocked external DNS and controlled provider responses. It tests the editor, both tabs, rapid switch changes, dataset replacement, network failures and navigation while a search is pending. Omit the Monaco argument for a separate live LeetCode check. If LeetCode shows a verification page, the live editor check remains unverified.
 
 ### macOS and WebKit
