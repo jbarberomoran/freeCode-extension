@@ -36,10 +36,16 @@ const discoveries = {
   "freecodeStrong:Wrong:word-break": {slug:"word-break",title:"Word Break",company:"NewCo",level:"High",sources:[{url:"https://example.test/nope"}]},
   "freecodeStrong:Bad:bad slug": {slug:"bad slug",title:"Bad",company:"Bad",level:"High",sources:[{url:"https://example.test/bad"}]}
 };
+let includeDiscoveries=false;
 global.browser = {
   runtime:{getURL:value=>"extension://freecode/"+value},
   storage:{local:{
-    async get(keys){if(keys===null)return {...discoveries};const list=Array.isArray(keys)?keys:[keys];return Object.fromEntries(list.map(key=>[key,discoveries[key]]));},
+    async get(keys){
+      if(!includeDiscoveries)return {};
+      if(keys===null)return {...discoveries};
+      const list=Array.isArray(keys)?keys:[keys];
+      return Object.fromEntries(list.map(key=>[key,discoveries[key]]));
+    },
     async set(values){Object.assign(discoveries,values);}
   }}
 };
@@ -47,9 +53,26 @@ global.fetch = async url => {
   assert.match(String(url), /queue-index\.json$/);
   return {ok:true,json:async()=>data};
 };
+require("../extension/evidence/reports.js");
 require("../extension/evidence/classifier.js");
 require("../extension/evidence/catalog.js");
 (async()=>{
+  // The full set of reviewed reports alone must reproduce every bundled group,
+  // including variants, source order, URLs, dates and exact confidence levels.
+  for(const [slug,reports] of Object.entries(global.FreeCodeReviewedReports)){
+    const reviewed=reports.map(item=>({...item,origin:"curated",direct:true,reviewed:true,provider:"Reviewed report"}));
+    const expected=global.FreeCodeEvidenceClassifier.summarize(reviewed);
+    assert.deepEqual(await global.FreeCodeCatalog.forProblem(slug),
+      global.FreeCodeCatalog.mergeGroups(expected,[]),slug);
+  }
+  assert.deepEqual(await global.FreeCodeCatalog.forProblem("constructor"),[]);
+  assert.deepEqual(await global.FreeCodeCatalog.forProblem("bad slug"),[]);
+  includeDiscoveries=true;
+  const candidate=discoveries["freecodeStrong:NewCo:word-break"];
+  discoveries["freecodeStrong:Mismatch:word-break"]={...candidate,company:"OtherCo"};
+  discoveries["freecodeStrong:OtherCo:other-problem"]={...candidate,company:"OtherCo"};
+  discoveries["prefix:OtherCo:word-break"]={...candidate,company:"OtherCo"};
+  assert.deepEqual(await global.FreeCodeCatalog.forProblem("other-problem"),[],"Key and payload must agree");
   assert.equal(global.FreeCodeEvidenceClassifier.reportMonth("2026-12-06T18:24:00Z"),"2026-12");
   assert.equal(global.FreeCodeEvidenceClassifier.reportMonth("Nov 2019"),"2019-11");
   assert.equal(global.FreeCodeEvidenceClassifier.reportMonthLabel("2026-12"),"Dec 2026");
@@ -57,6 +80,7 @@ require("../extension/evidence/catalog.js");
   const lru = await global.FreeCodeCatalog.forProblem("lru-cache");
   const amazon = lru.find(group=>group.company==="Amazon");
   assert(amazon, "bundled Amazon match is visible in Matches on cold start");
+  assert.equal(amazon.sources.filter(source=>source.reviewed).length,3,"A legacy discovery augments the three reviewed sources");
   assert.equal(amazon.level,"High");
   assert.equal(amazon.sources.filter(source=>source.url==="https://example.test/a").length,1,"stored sources are deduplicated");
   const wordBreak = await global.FreeCodeCatalog.forProblem("word-break");

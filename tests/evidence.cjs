@@ -42,7 +42,13 @@ const message=(value,sender=leetCodeSender)=>handler(value,sender);
   const privateDataset=await message({type:"freecode:dataset",slug:"two-sum"});
   assert.equal(privateDataset.metadata.source.name,"Private snapshot","an imported snapshot overrides the bundled fallback");
   assert.deepEqual(privateDataset.companies,{Private:{all:4}});
+  imported={metadata:imported.metadata,companies:{}};
+  assert.deepEqual((await message({type:"freecode:dataset",slug:"two-sum"})).companies,{},
+    "An active private bank masks automatic and bundled rows even when it has no match");
   imported=null;
+  automatic={metadata:automatic.metadata,companies:{}};
+  assert.deepEqual((await message({type:"freecode:dataset",slug:"two-sum"})).companies,{},
+    "An active automatic bank also replaces the entire bundled bank");
   automatic=null;
   const known = await global.FreeCodeEvidenceBackground.lookup({slug:"two-sum",title:"Two Sum"},{force:true});
   assert(known.groups.some(group => group.company === "Amazon"));
@@ -82,6 +88,21 @@ const message=(value,sender=leetCodeSender)=>handler(value,sender);
   const fresh=lookup(true);
   assert.equal(searches,2);
   release();await fresh;
+  const now=Date.now;
+  const start=now();
+  try {
+    Date.now=()=>start+10*60*1000;
+    const expired=lookup(false);
+    assert.equal(searches,3,"A ten-minute-old result is refreshed");
+    release();await expired;
+  } finally {Date.now=now;}
+  let retries=0;
+  global.FreeCodeSearchPosts=async ({onProvider})=>{
+    retries++;
+    onProvider({status:"error",provider:"offline",message:"offline"});
+  };
+  for(let i=0;i<2;i++)await message({type:"freecode:evidence",problem:{slug:"unknown",title:"Unknown"}});
+  assert.equal(retries,2,"Total provider failure is never cached");
   const sources=[
     {title:"Amazon SDE interview",body:"At my Amazon phone screen I was asked Word Break. I discussed dynamic programming.",author:"Jane",url:"https://example.test/jane",date:"2025-08-09T12:00:00Z"},
     {title:"My Amazon interview experience",body:"My interviewer asked me to solve Word Break for the onsite interview, and we discussed recursion over prefixes.",author:"Robin",url:"https://example.test/robin"}
