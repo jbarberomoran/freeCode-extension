@@ -50,20 +50,23 @@
   };
   loadSettings();
   function show(metadata) {
-    const mode=metadata?.supplemental ? "Alongside built-in data" : "Imported data only";
-    current.textContent=metadata ? mode+" · "+(metadata.sources || [metadata.source]).map(source=>source.name+" · "+source.updated).join(", ")+" · "+
-      metadata.problems.toLocaleString()+" problems · "+metadata.companies.toLocaleString()+" companies" : "No imported dataset.";
-    const attribution=document.getElementById("attribution");
-    attribution.replaceChildren();
-    attribution.hidden=!metadata;
-    for (const source of metadata?.sources || (metadata ? [metadata.source] : [])) {
+    remove.hidden=remove.parentElement.hidden=!metadata;
+    current.textContent="No imported dataset.";
+    if(!metadata)return;
+    const mode=metadata.supplemental ? "Alongside built-in data" : "Imported data only";
+    current.textContent=mode+" · "+metadata.problems.toLocaleString()+" problems · "+metadata.companies.toLocaleString()+" companies";
+    const list=document.createElement("ul");
+    list.className="attribution";
+    for (const source of metadata.sources || [metadata.source]) {
+      const row=document.createElement("li"), date=document.createElement("time");
+      date.dateTime=date.textContent=source.updated;
       const link=document.createElement("a");
       link.href=source.url;link.target="_blank";link.rel="noopener noreferrer";
       link.textContent=source.name;
-      attribution.append(link,document.createTextNode(" · "+source.origin+" · "+source.license),document.createElement("br"));
+      row.append(link,date);
+      list.append(row);
     }
-    remove.hidden=!metadata;
-    remove.parentElement.hidden=!metadata;
+    current.append(list);
   }
   async function change(task,success) {
     file.disabled=libraries.disabled=remove.disabled=true;

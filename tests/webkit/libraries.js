@@ -34,6 +34,9 @@
     if(step.stage===1)return {pending:true};
     if(!document.querySelector("#current").textContent.includes("three"))
       return {error:"Additional sources were not saved: "+status.textContent};
+    const shown=[...document.querySelectorAll("#current a")].map(link=>link.textContent);
+    if(shown.join("|")!=="one|two|three" || document.querySelectorAll("#current time").length!==3)
+      return {error:"Each active source should have one link and date"};
     if(step.stage===2) {
       choose([extras[0],extras[0]]);
       step.stage=3;
