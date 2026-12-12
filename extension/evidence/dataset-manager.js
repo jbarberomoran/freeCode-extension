@@ -87,8 +87,10 @@
         if(supplemental && /\.(?:tar\.gz|tgz)$/i.test(item.name))
           snapshots.push(await globalThis.FreeCodeUpstreamData.localArchive(item));
         else {
+          if(supplemental && !/\.json$/i.test(item.name))
+            throw new Error("Choose a .json file or a reviewed .tar.gz or .tgz archive.");
           try {snapshots.push(JSON.parse(await item.text()));}
-          catch {throw new Error("Choose a valid freeCode JSON file or a reviewed .tar.gz archive.");}
+          catch {throw new Error("Choose a valid freeCode JSON file.");}
         }
       }
       const collection=globalThis.FreeCodeDatasetCollection;

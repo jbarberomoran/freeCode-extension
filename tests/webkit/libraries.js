@@ -6,6 +6,7 @@
     const picker=document.querySelector("#libraries"),status=document.querySelector("#status");
     if(!picker)return {error:"Missing the additional company sources picker"};
     if(picker.disabled)return {pending:true};
+    if(picker.accept!==".json,.tar.gz,.tgz")return {error:"Picker must match the JSON and reviewed TAR archive formats"};
     const make=(name,updated,companies)=>({schemaVersion:1,
       source:{name,url:"https://example.org/"+name,origin:"Local fixture",updated,
         license:"Test data",frequencyUnit:"score"},problems:{[slug]:companies}});
@@ -15,7 +16,7 @@
     const choose=items=>{
       const transfer=new DataTransfer();
       for(const [i,item] of items.entries())
-        transfer.items.add(new File([JSON.stringify(item)],i+".json",{type:"application/json"}));
+        transfer.items.add(item instanceof File ? item : new File([JSON.stringify(item)],i+".json",{type:"application/json"}));
       picker.files=transfer.files;
       picker.dispatchEvent(new Event("change",{bubbles:true}));
     };
@@ -42,7 +43,20 @@
       step.stage=3;
       return {pending:true};
     }
-    if(!status.textContent.includes("same source"))return {error:"Duplicate was not rejected"};
+    if(step.stage===3) {
+      if(!status.textContent.includes("same source"))return {error:"Duplicate was not rejected"};
+      // Simulate a user overriding the file filter. JSON inside a .gz is not a supported format.
+      choose([new File([JSON.stringify(extras[0])],"unexpected.gz",{type:"application/gzip"})]);
+      step.stage=4;
+      return {pending:true};
+    }
+    if(step.stage===4) {
+      if(!status.textContent.includes(".tgz"))return {error:"A bare .gz should explain the supported formats"};
+      choose([new File(["not a reviewed archive"],"unknown.TGZ",{type:"application/gzip"})]);
+      step.stage=5;
+      return {pending:true};
+    }
+    if(!status.textContent.includes("reviewed archive"))return {error:"TGZ should be checked against archive pins"};
     return {nextProblem:true,pending:true,slug};
   }
   const root=document.getElementById("freecode-panel")?.shadowRoot;
