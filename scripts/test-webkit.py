@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory() as tmp:
     bank=json.loads((resources / "evidence/company-dataset.json").read_text())
     snapshots=bank["snapshots"] if bank.get("schemaVersion")==2 else [bank]
     slugs={slug for snapshot in snapshots for slug in snapshot["problems"]}
-    bank_slug="two-sum" if "two-sum" in slugs else next(iter(slugs))
+    bank_slug="two-sum" if "two-sum" in slugs else min(slugs)
     tests=[("panel.js", "daily-temperatures"), ("toggles.js", "daily-temperatures"),
            ("editor.js", "daily-temperatures"),
            ("catalog-match.js", "lru-cache"), ("dataset.js", None), ("bank.js",bank_slug)]
@@ -43,10 +43,10 @@ with tempfile.TemporaryDirectory() as tmp:
         probe = root / "tests/webkit" / test
         script = probe.read_text()
         if test == "bank.js":
-            expected=json.loads(subprocess.check_output(["node",root / "scripts/bank-expectations.cjs",
+            example=json.loads(subprocess.check_output(["node",root / "scripts/bank-expectations.cjs",
                                                          resources / "evidence/company-dataset.json",bank_slug],text=True))
-            example=expected
             script=script.replace("FREECODE_BANK_CASE",json.dumps(example))
+            slug=None  # Start in the private options view before navigating to the bank problem.
         if test == "editor.js":
             cases = []
             for family in ["cpp", "typed", "documented"]:

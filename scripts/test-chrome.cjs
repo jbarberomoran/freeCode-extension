@@ -13,7 +13,10 @@ const {chromium} = require(process.argv[3] ? path.resolve(process.argv[3]) : "pl
   const browser = await chromium.launchPersistentContext(profile, {
     executablePath:chromium.executablePath(), headless:true,
     ignoreDefaultArgs:["--disable-extensions"],
-    args:["--disable-extensions-except="+directory,"--load-extension="+directory,"--no-first-run"]
+    // The updater starts before Playwright can intercept worker requests.
+    // Keep the bundled fallback pinned even when GitHub has a newer revision.
+    args:["--disable-extensions-except="+directory,"--load-extension="+directory,"--no-first-run",
+      "--host-resolver-rules=MAP "+(process.argv[4] ? "*" : "api.github.com")+" ~NOTFOUND"]
   });
   try {
     const tab=await browser.newPage();
@@ -270,9 +273,14 @@ const {chromium} = require(process.argv[3] ? path.resolve(process.argv[3]) : "pl
       if (!check.pending) break;
       await new Promise(resolve=>setTimeout(resolve,150));
     } while(Date.now()<bankDeadline);
-    assert(check.nativeInserted,"Bundled source missing after clearing import: "+JSON.stringify(check));
+    assert(check.nativeInserted,"Bundled source missing after clearing import: "+JSON.stringify({expected:example,actual:check}));
     console.log("Bundled bank and question-mark attribution",check);
     console.log("Local file import, previous snapshot retention, company-only rows and removal passed.");
+    if (process.argv[4]) {
+      await webSearchToggle.click();
+      await checkPreferences(false,true);
+      await require("../tests/chrome/navigation.cjs")(browser,tab,providerResponses);
+    }
   } finally {
     await browser.close();
     fs.rmSync(profile,{recursive:true,force:true});
