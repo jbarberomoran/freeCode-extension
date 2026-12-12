@@ -7,7 +7,6 @@ import plistlib
 from pathlib import Path
 import subprocess
 import tempfile
-from zipfile import ZipFile, ZIP_DEFLATED
 
 from archive import archive
 from chrome import create, write_resource_zip
@@ -94,8 +93,7 @@ def build(*, production=False, signing_identity=None, team_id=None, notary_profi
         derived = stage / "safari"
         xcode = ["xcodebuild", "-project", ROOT / "safari/freeCode/freeCode.xcodeproj",
                  "-scheme", "freeCode", "-configuration", "Release", "-destination", "generic/platform=macOS",
-                 "-derivedDataPath", derived, "ARCHS=arm64 x86_64", "ONLY_ACTIVE_ARCH=NO",
-                 "DEPLOYMENT_POSTPROCESSING=YES", "STRIP_INSTALLED_PRODUCT=YES"]
+                 "-derivedDataPath", derived, "ARCHS=arm64 x86_64"]
         if production:
             xcode.extend([f"CODE_SIGN_IDENTITY={signing_identity}", f"DEVELOPMENT_TEAM={team_id}"])
         else:

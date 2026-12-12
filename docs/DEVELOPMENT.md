@@ -47,7 +47,7 @@ Edit the public reports in `extension/evidence/reports.js`. Web matches classifi
 
 ## Build a release
 
-For a new release, update `extension/manifest.json`, both Safari target versions and both build numbers in the Xcode project. The packager checks that the app and browser versions agree and refuses to overwrite an existing version.
+For a new release, update `extension/manifest.json` and the shared `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` settings in the Xcode project. Both Safari targets inherit these values. The packager checks that the app and browser versions agree and refuses to overwrite an existing version.
 
 Build developer packages with `python3 scripts/release.py`. Use them to exercise the packaged runtime on fresh profiles. Development output belongs under `dist-dev/<version>/`. Build the Chrome package alone with `python3 scripts/chrome.py <version>`.
 

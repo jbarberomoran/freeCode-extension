@@ -82,11 +82,7 @@ def archive(zip_path, app_path, destination, chrome_zip=None, *, extension=ROOT 
                 worker = manifest.get("background", {}).get("service_worker")
                 if manifest["version"] != version or worker not in chrome.namelist() or chrome.testzip():
                     raise ValueError("Invalid Chrome release or mismatched version")
-                chrome_scripts = manifest.get("content_scripts", [])
-                for entry in chrome_scripts:
-                    if entry.get("world", "ISOLATED") == "ISOLATED":
-                        entry["js"] = [name for name in entry.get("js", []) if name != "chrome-compat.js"]
-                if chrome_scripts != safari_manifest.get("content_scripts"):
+                if manifest.get("content_scripts") != safari_manifest.get("content_scripts"):
                     raise ValueError("Chrome and Safari must load the same editor and panel scripts")
                 for name in release.namelist():
                     if name != "manifest.json" and not name.endswith("/") and release.read(name) != chrome.read(name):
