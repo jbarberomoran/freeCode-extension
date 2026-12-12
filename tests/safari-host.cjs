@@ -14,14 +14,15 @@ button.addEventListener=(event,callback)=>{button[event]=callback;};
 const states=new Set(), messages=[];
 const document={
   body:{classList:{toggle(name,on){if(on)states.add(name);else states.delete(name);}}},
-  getElementsByClassName:name=>[nodes[name]],
+  getElementsByClassName:name=>states.has(name) ? [document.body,nodes[name]] : [nodes[name]],
   querySelector:selector=>nodes[selector.split(".").pop()]
 };
 const context={document,webkit:{messageHandlers:{controller:{postMessage:value=>messages.push(value)}}}};
 vm.runInNewContext(read("Resources/Script.js"),context);
 assert.match(nodes["state-unknown"].innerText,/turn on freeCode/);
 for(const [enabled,state,action] of [[false,"off","on"],[true,"on","off"]]){
-  context.show(enabled,true);
+  context.show(enabled);
+  assert(!Object.hasOwn(document.body,"innerText"),"A second status must not overwrite the whole document");
   assert.deepEqual([...states],["state-"+state]);
   assert.equal(nodes["state-"+state].innerText,
     "freeCode is currently "+state+". You can turn it "+action+" in the Extensions section of Safari Settings.");
